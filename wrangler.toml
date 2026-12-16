@@ -8,3 +8,11 @@ compatibility_date = "2026-08-26"
 # get reset by the next Workers Builds deploy.
 [vars]
 GITHUB_CLIENT_ID = "Ov23limm6yqtMKXLVXAz"
+
+# Learning notebook records (admin/oauth-worker/notebook.js). The ID only
+# names the database; it isn't a secret — access still needs this Worker
+# or a Cloudflare account login. Tables are created on first use.
+[[d1_databases]]
+binding = "NOTEBOOK_DB"
+database_name = "ce-ky-notebook"
+database_id = "76572fe3-f4ac-458b-8657-49620e3353bd"
