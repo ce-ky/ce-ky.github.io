@@ -599,6 +599,28 @@ nav footer {
     color: #555555;
 }
 
+/* Recall practice: the answers (正确说法 and 例句, which usually contains
+   the answer) stay blurred until hovered. A click or tap keeps one shown
+   (app.js toggles .nb-revealed). Hover only counts on devices that really
+   hover, so on a phone a second tap blurs it again. */
+.nb-table td.nb-correct,
+.nb-table td.nb-example {
+    filter: blur(5px);
+    transition: filter 0.15s;
+    cursor: pointer;
+}
+
+.nb-table td.nb-revealed {
+    filter: none;
+}
+
+@media (hover: hover) {
+    .nb-table td.nb-correct:hover,
+    .nb-table td.nb-example:hover {
+        filter: none;
+    }
+}
+
 /* ---------- Mobile / narrow screens ----------
    The desktop layout is a fixed nav column on the right with the content
    on the left. On a phone that column would eat the screen, so below
