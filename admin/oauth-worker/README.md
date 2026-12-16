@@ -93,3 +93,30 @@ Pages will rebuild the site automatically afterward.
 
 Only people with push access to this repo can actually publish through it —
 GitHub's own permissions decide that, the Worker just relays the login.
+
+## 5. Learning notebook API (same Worker)
+
+The same Worker also serves the API behind `/cekydelearningnotebook/`
+(`notebook.js`, under `/notebook/*`): the corrections recorded on that page
+live in a Cloudflare D1 database, and its password is a Worker secret, so
+neither is ever in this public repo. Until both exist, the notebook page
+says it isn't set up yet; the `/admin` login above is unaffected either way.
+
+One-time setup:
+
+1. **Database.** Cloudflare dashboard → **Storage & databases** → **D1 SQL
+   database** → **Create**, name it `ce-ky-notebook`. Copy its **Database
+   ID** into the `[[d1_databases]]` block of `wrangler.toml` at the repo
+   root (the ID isn't secret). The tables create themselves on first use.
+2. **Password.** In this GitHub repo: **Settings** → **Secrets and
+   variables** → **Actions** → **New repository secret**, name
+   `NOTEBOOK_PASSWORD`, value = the password you want for the notebook.
+3. **Apply it.** **Actions** tab → **Set Cloudflare Worker secrets** → **Run
+   workflow** (after the `wrangler.toml` change is on `main`).
+4. **Check.** `<worker-url>/status` should show `has_notebook_db: true` and
+   `has_notebook_password: true`.
+
+To change the password later, update the `NOTEBOOK_PASSWORD` GitHub secret
+and run the workflow again. Every device is signed out and has to enter the
+new password. After 10 wrong passwords from one network in 15 minutes,
+login is refused for the rest of that window.
