@@ -108,6 +108,7 @@ One-time setup:
    database** → **Create**, name it `ce-ky-notebook`. Copy its **Database
    ID** into the `[[d1_databases]]` block of `wrangler.toml` at the repo
    root (the ID isn't secret). The tables create themselves on first use.
+   *Done for this site: `ce-ky-notebook` is already in `wrangler.toml`.*
 2. **Password.** In this GitHub repo: **Settings** → **Secrets and
    variables** → **Actions** → **New repository secret**, name
    `NOTEBOOK_PASSWORD`, value = the password you want for the notebook.
