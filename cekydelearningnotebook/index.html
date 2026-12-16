@@ -1,0 +1,32 @@
+---
+layout: default
+title: 学习笔记 Notebook
+permalink: /cekydelearningnotebook/
+noindex: true
+sitemap: false
+---
+{% comment %}
+  Unlisted on purpose: nothing else on the site links here. Notes live in
+  _cekydelearningnotebook/ (see CONTENT.md). Newest first. Jekyll stamps a
+  note that has no date (in front matter or filename) with the build time,
+  so such a note sorts to the top; its date is hidden rather than showing
+  that made-up "today".
+{% endcomment %}
+{% assign notes = site.cekydelearningnotebook | sort: "date" | reverse %}
+<main class="content notebook">
+  <p class="entry-name">学习笔记 Notebook</p>
+
+  {% if notes.size == 0 %}
+    <p class="notebook-empty">还没有笔记。</p>
+  {% else %}
+    <ul class="notebook-list">
+      {% for note in notes %}
+        <li>
+          {% unless note.date == site.time %}<span class="notebook-date">{{ note.date | date: "%Y-%m-%d" }}</span>{% endunless %}
+          {% if note.language %}<span class="notebook-lang">{{ note.language }}</span>{% endif %}
+          <a href="{{ note.url }}">{{ note.title }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</main>

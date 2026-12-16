@@ -361,6 +361,99 @@ nav footer {
     cursor: pointer;
 }
 
+/* ---------- Learning notebook ----------
+   Unlisted section at /cekydelearningnotebook/ — a dated list of notes,
+   each with its own page. Note bodies are free-form Markdown, so lists,
+   tables, headings and quotes get their spacing back here (the global
+   `* { margin: 0; padding: 0 }` reset strips it). */
+.notebook-list {
+    list-style: none;
+    margin-top: 16px;
+    max-width: 720px;
+}
+
+.notebook-list li {
+    padding: 6px 0;
+    border-bottom: 1px solid #000000;
+}
+
+.notebook-date {
+    margin-right: 8px;
+}
+
+.notebook-lang {
+    background-color: #00ffaa;
+    padding: 0 4px;
+    margin-right: 8px;
+}
+
+.notebook-meta .notebook-lang {
+    margin-right: 0;
+}
+
+.notebook-back {
+    margin-bottom: 12px;
+}
+
+.notebook-meta {
+    margin: 4px 0 16px;
+}
+
+.notebook-body {
+    max-width: 720px;
+}
+
+.notebook-body h1,
+.notebook-body h2,
+.notebook-body h3 {
+    font-size: 16px;
+    margin: 20px 0 8px;
+}
+
+.notebook-body p,
+.notebook-body ul,
+.notebook-body ol,
+.notebook-body blockquote,
+.notebook-body table,
+.notebook-body pre {
+    margin: 8px 0;
+}
+
+.notebook-body ul,
+.notebook-body ol {
+    padding-left: 20px;
+}
+
+.notebook-body li ul,
+.notebook-body li ol {
+    margin: 2px 0;
+}
+
+.notebook-body blockquote {
+    border-left: 3px solid #00ffaa;
+    padding-left: 10px;
+}
+
+/* Wide vocab tables scroll sideways on a phone instead of overflowing. */
+.notebook-body table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.notebook-body th,
+.notebook-body td {
+    border: 1px solid #000000;
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.notebook-body th {
+    background-color: #000000;
+    color: #00ffaa;
+}
+
 /* ---------- Mobile / narrow screens ----------
    The desktop layout is a fixed nav column on the right with the content
    on the left. On a phone that column would eat the screen, so below

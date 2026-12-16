@@ -24,6 +24,13 @@ collections:
   log:
     output: true
     permalink: /log/:path.html
+  # Private-ish language-learning notes. Deliberately not in the navbar —
+  # only reachable by typing the URL — and every page in it is marked
+  # noindex (see _layouts/default.html). Don't add a robots.txt entry for
+  # it: robots.txt is public and would advertise the path.
+  cekydelearningnotebook:
+    output: true
+    permalink: /cekydelearningnotebook/:path.html
 
 defaults:
   - scope:
@@ -55,6 +62,13 @@ defaults:
       type: log
     values:
       layout: entry
+  - scope:
+      path: ""
+      type: cekydelearningnotebook
+    values:
+      layout: notebook-entry
+      noindex: true
+      sitemap: false
 
 # Files/dirs Jekyll should never touch. proto-proxima is an unrelated Astro
 # project also checked into this repo — its .astro files open with `---`,
@@ -72,3 +86,6 @@ exclude:
   - CONTENT.md
   - admin/oauth-worker
   - wrangler.toml
+  # Design notes/plans. GitHub Pages renders .md files even without front
+  # matter, so these would otherwise be published as pages.
+  - docs
