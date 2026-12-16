@@ -13,6 +13,9 @@ permalink: /index.html
     const SIZE = 480;
     const RADIUS = 160;
     const CELL = 9;
+    // zpix is a 12px bitmap font: at exactly 12px its glyphs land on whole
+    // pixels and stay sharp; any other size gets smoothed and blurry
+    const GLYPH_SIZE = 12;
     let craters = [];
 
     // monochrome 5-tone ramp from dark terrain to bright peaks, paired
@@ -35,8 +38,12 @@ permalink: /index.html
       cnv.parent('planet-canvas');
       p.pixelDensity(1);
       p.noStroke();
-      p.textFont('monospace');
-      p.textSize(CELL * 1.3);
+      // the site's pixel font (style.css @font-face), with monospace as
+      // the fallback while zpix.ttf is still downloading. No space after
+      // the comma: p5 wraps a name containing whitespace in quotes, which
+      // would turn the list into one font name that doesn't exist.
+      p.textFont('zpix,monospace');
+      p.textSize(GLYPH_SIZE);
       p.textAlign(p.CENTER, p.CENTER);
       p.randomSeed(7);
       for (let i = 0; i < 10; i++) {
@@ -148,7 +155,7 @@ permalink: /index.html
         p.textSize(s.size * 1.4);
         p.text(SATELLITE_RAMP[tier], sx, sy);
       }
-      p.textSize(CELL * 1.3);
+      p.textSize(GLYPH_SIZE);
 
       p.pop();
     };
