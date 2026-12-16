@@ -1,0 +1,19 @@
+{% comment %}
+  Lock screen for pages with `locked: true` (see _layouts/default.html and
+  notebook-lock.js). data-password is site.notebook_password: a fingerprint
+  of the password, never the password itself.
+{% endcomment %}
+<main class="content notebook-lock" id="notebook-lock" data-password="{{ site.notebook_password | escape }}">
+  <noscript><p>这个页面需要开启 JavaScript 才能输入密码。</p></noscript>
+
+  <form id="lock-unlock" class="lock-form" hidden>
+    <p class="entry-name">请输入密码</p>
+    <input type="password" id="lock-password" aria-label="密码" placeholder="密码" autocomplete="current-password" required>
+    <button type="submit">进入</button>
+    <p id="lock-error" class="lock-error" role="alert"></p>
+  </form>
+</main>
+
+<div id="lock-bar" class="lock-bar" hidden>
+  <button type="button" id="lock-relock">锁上</button>
+</div>

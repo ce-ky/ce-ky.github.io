@@ -454,6 +454,76 @@ nav footer {
     color: #00ffaa;
 }
 
+/* ---------- Password lock ----------
+   Lock screen in front of `locked: true` pages (see notebook-lock.js).
+   These elements set their own display, which would override the plain
+   `hidden` attribute the script toggles — so restate it for them. */
+.lock-form[hidden],
+.lock-bar[hidden] {
+    display: none;
+}
+
+.lock-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 280px;
+}
+
+.lock-form input {
+    font-family: 'zpix';
+    font-size: 12px;
+    width: 100%;
+    border: 1px solid #000000;
+    background-color: #ffffff;
+    color: #000000;
+    padding: 6px 8px;
+}
+
+.lock-form input:focus {
+    outline: 2px solid #00ffaa;
+    outline-offset: 0;
+}
+
+.lock-form button,
+.lock-bar button {
+    font-family: 'zpix';
+    font-size: 12px;
+    line-height: 1;
+    border: 1px solid #000000;
+    background-color: #ffffff;
+    color: #000000;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.lock-form button:hover,
+.lock-bar button:hover {
+    background-color: #000000;
+    color: #00ffd5;
+}
+
+.lock-form button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.lock-error {
+    color: #ff0000;
+    min-height: 1.5em;
+}
+
+/* Small buttons pinned to the top-right while a locked page is open. */
+.lock-bar {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    gap: 6px;
+    z-index: 5;
+}
+
 /* ---------- Mobile / narrow screens ----------
    The desktop layout is a fixed nav column on the right with the content
    on the left. On a phone that column would eat the screen, so below
