@@ -500,7 +500,7 @@ nav footer {
     flex: none;
     width: 320px;
     position: sticky;
-    top: 20px;
+    top: 60px;  /* stuck while scrolling, it stays below the fixed 锁上 (top 20px, 22px tall) */
     margin-top: 20px;
 }
 
