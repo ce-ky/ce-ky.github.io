@@ -9,6 +9,11 @@ theme: null
 
 markdown: kramdown
 
+# Dates are shown in this zone. GitHub Pages builds in UTC, so without it
+# a note saved from /admin before 8am Taiwan time (e.g. 07:00+08:00)
+# would display as the previous day.
+timezone: Asia/Taipei
+
 collections:
   projects:
     output: true
