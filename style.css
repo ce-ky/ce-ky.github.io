@@ -362,13 +362,15 @@ nav footer {
 }
 
 /* ---------- Learning notebook: corrections ----------
-   /cekydelearningnotebook/ — a password form, then a form for recording
-   corrections and the list of them (cekydelearningnotebook/app.js). The
-   global `* { margin: 0; padding: 0 }` reset applies, so spacing is set
-   here. Elements that set their own display restate `hidden`. */
+   /cekydelearningnotebook/ — a password form, then a table of corrections
+   with an entry panel that ＋ opens on its right (cekydelearningnotebook/
+   app.js). The global `* { margin: 0; padding: 0 }` reset applies, so
+   spacing is set here. Elements that set their own display restate
+   `hidden`. Phone layout: see the mobile block at the end of this file. */
 .nb-login[hidden],
 .nb-app[hidden],
-.nb-filter[hidden] {
+.nb-filter[hidden],
+.nb-panel[hidden] {
     display: none;
 }
 
@@ -378,7 +380,6 @@ nav footer {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
-    max-width: 720px;
 }
 
 .nb-login {
@@ -472,6 +473,48 @@ nav footer {
     z-index: 5;
 }
 
+.nb-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nb .nb-add {
+    font-size: 16px;
+    padding: 4px 8px;
+}
+
+/* Table on the left, entry panel (when open) on the right. */
+.nb-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.nb-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.nb-panel {
+    flex: none;
+    width: 320px;
+    position: sticky;
+    top: 60px;  /* stuck while scrolling, it stays below the fixed 锁上 (top 20px, 22px tall) */
+    margin-top: 20px;
+}
+
+.nb-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.nb-panel-title {
+    font-size: 16px;
+}
+
 .nb-filter {
     display: flex;
     flex-wrap: wrap;
@@ -483,19 +526,50 @@ nav footer {
     margin: 10px 0;
 }
 
-.nb-list {
-    list-style: none;
-    max-width: 720px;
+.nb-table-wrap {
+    overflow-x: auto;
+    position: relative;  /* keeps the absolutely positioned .nb-sr label inside the scroll box */
 }
 
-.nb-item {
-    position: relative;
+.nb-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.nb-table th,
+.nb-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 6px 8px;
+}
+
+.nb-table th {
+    font-weight: normal;
+    white-space: nowrap;
     border-bottom: 1px solid #000000;
-    padding: 10px 70px 10px 0;
 }
 
-.nb-item p {
-    margin-top: 4px;
+.nb-table td {
+    border-bottom: 1px solid #cccccc;
+}
+
+.nb-date,
+.nb-actions-cell {
+    white-space: nowrap;
+}
+
+.nb-actions-cell {
+    width: 1%;
+}
+
+/* Read by screen readers, not shown. */
+.nb-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 /* User text keeps its own line breaks. */
@@ -518,17 +592,11 @@ nav footer {
 .nb-lang {
     background-color: #00ffaa;
     padding: 0 4px;
-    margin-left: 8px;
+    white-space: nowrap;
 }
 
 .nb-example {
     color: #555555;
-}
-
-.nb-item .nb-delete {
-    position: absolute;
-    top: 10px;
-    right: 0;
 }
 
 /* ---------- Mobile / narrow screens ----------
@@ -573,5 +641,28 @@ nav footer {
     .home-content {
         justify-content: center;
         min-height: auto;
+    }
+
+    /* Notebook: the entry panel covers the screen (above 锁上), and the
+       table keeps readable columns by scrolling sideways. The stacked nav
+       (.navhead, z-index 10) sits above .content (z-index 2), so while the
+       panel is open the whole notebook is lifted above it. */
+    main.nb.nb-panel-open {
+        z-index: 30;
+    }
+
+    .nb-panel {
+        position: fixed;
+        inset: 0;
+        width: auto;
+        margin: 0;
+        z-index: 10;
+        background-color: #ffffff;
+        overflow-y: auto;
+        padding: 16px;
+    }
+
+    .nb-table {
+        min-width: 640px;
     }
 }

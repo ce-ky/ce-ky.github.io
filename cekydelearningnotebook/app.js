@@ -28,6 +28,8 @@
   var filterBar = $('nb-filter');
   var listStatus = $('nb-list-status');
   var list = $('nb-list');
+  var panel = $('nb-panel');
+  var addButton = $('nb-add');
 
   var MESSAGES = {
     wrong_password: '密码不对',
@@ -36,6 +38,8 @@
     offline: '连不上 Cloudflare，稍后再试。',
     signed_out: '需要重新输入密码。',
   };
+
+  var EMPTY = '还没有记录，点 ＋ 添加第一条。';
 
   var records = [];
   var filter = '';
@@ -92,7 +96,24 @@
     loginError.textContent = '';
   }
 
+  // The entry panel: hidden until ＋. Closing it leaves the fields alone, so
+  // an accidental close (or Esc) loses nothing.
+  function openPanel() {
+    panel.hidden = false;
+    root.classList.add('nb-panel-open');
+    addButton.setAttribute('aria-expanded', 'true');
+    saidInput.focus();
+  }
+
+  function closePanel() {
+    if (panel.contains(document.activeElement)) document.activeElement.blur();
+    panel.hidden = true;
+    root.classList.remove('nb-panel-open');
+    addButton.setAttribute('aria-expanded', 'false');
+  }
+
   function signOut(message) {
+    closePanel();
     store(TOKEN_KEY, '');
     records = [];
     filter = '';
@@ -155,28 +176,34 @@
     });
   }
 
+  function cell(className, text) {
+    return el('td', className, text);
+  }
+
+  // One table row; columns follow the header in index.html:
+  // 日期 | 语言 | 我说的 | 正确说法 | 要点 | 例句 | 删除
   function renderItem(r) {
-    var item = el('li', 'nb-item');
-    item.setAttribute('data-id', r.id);
+    var row = el('tr', 'nb-item');
+    row.setAttribute('data-id', r.id);
 
-    var meta = el('p', 'nb-meta');
-    meta.appendChild(el('span', 'nb-date', formatDate(r.created_at)));
-    if (r.language) meta.appendChild(el('span', 'nb-lang', r.language));
-    item.appendChild(meta);
-
-    item.appendChild(el('del', 'nb-said', r.said));
-    var correct = el('p');
-    correct.appendChild(el('span', 'nb-arrow', '→ '));
-    correct.appendChild(el('span', 'nb-correct', r.correct));
-    item.appendChild(correct);
-    if (r.note) item.appendChild(el('p', 'nb-note', r.note));
-    if (r.example) item.appendChild(el('p', 'nb-example', '例：' + r.example));
+    row.appendChild(cell('nb-date', formatDate(r.created_at)));
+    var lang = cell('nb-lang-cell');
+    if (r.language) lang.appendChild(el('span', 'nb-lang', r.language));
+    row.appendChild(lang);
+    var said = cell('nb-said-cell');
+    said.appendChild(el('del', 'nb-said', r.said));
+    row.appendChild(said);
+    row.appendChild(cell('nb-correct', r.correct));
+    row.appendChild(cell('nb-note', r.note || ''));
+    row.appendChild(cell('nb-example', r.example || ''));
 
     var del = el('button', 'nb-delete', '删除');
     del.type = 'button';
     del.addEventListener('click', function () { remove(r, del); });
-    item.appendChild(del);
-    return item;
+    var actions = cell('nb-actions-cell');
+    actions.appendChild(del);
+    row.appendChild(actions);
+    return row;
   }
 
   function render() {
@@ -194,8 +221,8 @@
     list.textContent = '';
     var shown = records.filter(function (r) { return !filter || r.language === filter; });
     shown.forEach(function (r) { list.appendChild(renderItem(r)); });
-    if (!records.length && !listStatus.textContent) listStatus.textContent = '还没有记录。';
-    else if (records.length && listStatus.textContent === '还没有记录。') listStatus.textContent = '';
+    if (!records.length && !listStatus.textContent) listStatus.textContent = EMPTY;
+    else if (records.length && listStatus.textContent === EMPTY) listStatus.textContent = '';
   }
 
   function updateMoreLabel() {
@@ -217,7 +244,7 @@
           passwordInput.value = '';
           showApp();
           refresh();
-          saidInput.focus();
+          addButton.focus();
           return;
         }
         var code = res.data && res.data.error;
@@ -307,6 +334,18 @@
 
   $('nb-lock').addEventListener('click', function () {
     signOut('');
+  });
+
+  // ＋ opens the panel, or just puts the cursor back in 我说的 if it's open.
+  addButton.addEventListener('click', function () {
+    if (panel.hidden) openPanel();
+    else saidInput.focus();
+  });
+
+  $('nb-close').addEventListener('click', closePanel);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !panel.hidden && !app.hidden) closePanel();
   });
 
   // ---------- start ----------

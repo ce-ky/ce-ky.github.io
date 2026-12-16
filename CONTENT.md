@@ -93,13 +93,17 @@ on Cloudflare, behind the same Worker that `/admin` logs in through
 
 - Enter the password once per device; the device stays signed in for
   180 days, or until you click **锁上** (top right) on it.
-- Fill in **我说的** (what you said) and **正确说法** (the corrected
-  version); **要点** (why, or how the phrase is used) is optional. Under
-  **更多** you can add an example sentence and the language. The language
-  you last used is kept for the next record.
-- **保存**, or Ctrl / ⌘ + Enter. The newest record is at the top; the
-  buttons above the list filter by language. **删除** asks before it
-  deletes.
+- Records are a table, newest first: 日期 / 语言 / 我说的 (struck
+  through) / 正确说法 / 要点 / 例句. The buttons above it filter by
+  language; **删除** at the end of a row asks before it deletes. On a phone
+  the table scrolls sideways.
+- **＋** (next to the title) opens the entry panel on the right (full
+  screen on a phone). Fill in **我说的** (what you said) and **正确说法**
+  (the corrected version); **要点** (why, or how the phrase is used) is
+  optional, and under **更多** you can add an example sentence and the
+  language. **保存**, or Ctrl / ⌘ + Enter. The panel stays open for the
+  next one and keeps the language; **×** or Esc closes it without losing
+  what you typed.
 - If saving fails (offline, Cloudflare down) the page says so and keeps
   what you typed, so you can just press 保存 again.
 
