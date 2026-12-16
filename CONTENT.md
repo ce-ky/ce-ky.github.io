@@ -79,48 +79,44 @@ number (`01-`, `02-`, ...) if you care about the order they appear in.
 
 ## Learning notebook (unlisted)
 
-`https://ce-ky.github.io/cekydelearningnotebook/` is a fifth, hidden
-section for language-learning notes. Nothing on the site links to it and
-every page in it tells search engines not to index it, so you only get
-there by typing the URL. It is **unlisted, not private**: anyone who has
-the URL can open it, and since this repo is public the note files can be
-read on GitHub too.
+`https://ce-ky.github.io/cekydelearningnotebook/` is a hidden page for
+recording the sentences and phrases you got corrected on in conversation
+practice. Nothing on the site links to it and it tells search engines not
+to index it, so you only get there by typing the URL.
 
-Add a note in `/admin` under **学习笔记 Notebook**, or create a file in
-`_cekydelearningnotebook/` named `YYYY-MM-DD-anything.md`:
+The page in this repo is only a shell. The records and the password live
+on Cloudflare, behind the same Worker that `/admin` logs in through
+(`admin/oauth-worker/notebook.js`), in a D1 database called
+`ce-ky-notebook`. Nothing you record ends up in this public repo.
 
-```markdown
----
-title: "第 3 课"
-date: 2026-12-16
-language: "日本語"   # optional, shown as a tag
----
-Markdown body: headings, lists, tables, > quotes all work.
-```
+### Using it
 
-The list on the notebook page is newest first, by `date`. Always give a
-date: a note without one (in front matter or filename) floats to the top
-with no date shown. Don't add the notebook to the navbar or to a
-`robots.txt`; either would point people at it.
+- Enter the password once per device; the device stays signed in for
+  180 days, or until you click **锁上** (top right) on it.
+- Fill in **我说的** (what you said) and **正确说法** (the corrected
+  version); **要点** (why, or how the phrase is used) is optional. Under
+  **更多** you can add an example sentence and the language. The language
+  you last used is kept for the next record.
+- **保存**, or Ctrl / ⌘ + Enter. The newest record is at the top; the
+  buttons above the list filter by language. **删除** asks before it
+  deletes.
+- If saving fails (offline, Cloudflare down) the page says so and keeps
+  what you typed, so you can just press 保存 again.
 
-### Password
+### Setting it up / changing the password
 
-Every notebook page asks for a password first. The site never stores the
-password itself, only a fingerprint of it in `_config.yml`
-(`notebook_password`).
+One-time setup is in `admin/oauth-worker/README.md`, section 5: the D1
+database ID goes in `wrangler.toml`, the password goes in the GitHub
+secret `NOTEBOOK_PASSWORD`, then run the **Set Cloudflare Worker secrets**
+workflow (Actions tab). `https://ce-ky-github-io.xt2236.workers.dev/status`
+shows `has_notebook_db` and `has_notebook_password` as `true` when both
+are in place. Until then the page says **Cloudflare 上还没设置好**.
 
-- **Setting it the first time / changing it:** open the notebook page.
-  With no password set yet it shows **设置密码**; once one is set, unlock
-  and use **改密码** (top right), or **忘了密码 / 重新设置** on the lock
-  screen if you've forgotten it. Type the new password twice, copy the
-  line it gives you, click **去 GitHub 粘贴**, replace the
-  `notebook_password: ...` line in `_config.yml` with it, and commit. The
-  new password works a minute or two later, and every device that was
-  unlocked has to enter it again.
-- Each device remembers the unlock; **锁上** forgets it on that device.
-- **What it doesn't protect:** the notebook content is still in the page
-  source and in this public repo, so anyone who views source or browses
-  the repo can read it without the password. It keeps out people who
-  just open the URL. Use a password you don't use anywhere else.
-- Any page can be locked the same way by adding `locked: true` to its
-  front matter.
+To change the password, update the `NOTEBOOK_PASSWORD` secret and run the
+workflow again. Every device that was signed in is asked for the new
+password; the records stay as they are.
+
+- The password is checked on Cloudflare, never in the page or the repo.
+  After 10 wrong tries in 15 minutes, logins from that network are
+  refused for a while; devices already signed in keep working.
+- Use a password you don't use anywhere else.

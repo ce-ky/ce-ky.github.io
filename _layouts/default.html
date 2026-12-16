@@ -17,17 +17,7 @@
       {% include navbar.html %}
     </header>
 
-    {% if page.locked %}
-      {% comment %} Behind the password lock: the page body stays hidden until
-         notebook-lock.js unhides it (so with JS off it stays hidden). {% endcomment %}
-      {% include notebook-lock.html %}
-      <div id="locked-content" hidden>
-        {{ content }}
-      </div>
-      <script src="/notebook-lock.js?v={{ site.time | date: '%s' }}" defer></script>
-    {% else %}
-      {{ content }}
-    {% endif %}
+    {{ content }}
 
     <script src="/nav.js?v={{ site.time | date: '%s' }}" defer></script>
   </body>

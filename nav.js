@@ -6,21 +6,20 @@
 (function () {
   function alignContentTop() {
     var nav = document.querySelector('header nav');
-    // Usually one .content per page; password-locked pages have two (the
-    // lock screen and the hidden page body), and whichever is showing has
-    // to line up — so align them all.
-    var contents = document.querySelectorAll('.content');
-    if (!nav || !contents.length) return;
+    var content = document.querySelector('.content');
+    if (!nav || !content) return;
 
-    var fixed = getComputedStyle(nav).position === 'fixed';
-    var navHead = nav.querySelector('.navhead');
-    if (fixed && !navHead) return;
-    // Mobile layout: nav stacks above the content instead of sitting
-    // beside it, so let the stylesheet's own margin-top apply.
-    var marginTop = fixed ? Math.max(navHead.getBoundingClientRect().top, 0) + 'px' : '';
-    for (var i = 0; i < contents.length; i++) {
-      contents[i].style.marginTop = marginTop;
+    if (getComputedStyle(nav).position !== 'fixed') {
+      // Mobile layout: nav stacks above the content instead of sitting
+      // beside it, so let the stylesheet's own margin-top apply.
+      content.style.marginTop = '';
+      return;
     }
+
+    var navHead = nav.querySelector('.navhead');
+    if (!navHead) return;
+    var top = navHead.getBoundingClientRect().top;
+    content.style.marginTop = Math.max(top, 0) + 'px';
   }
 
   alignContentTop();

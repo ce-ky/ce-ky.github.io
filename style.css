@@ -361,117 +361,39 @@ nav footer {
     cursor: pointer;
 }
 
-/* ---------- Learning notebook ----------
-   Unlisted section at /cekydelearningnotebook/ — a dated list of notes,
-   each with its own page. Note bodies are free-form Markdown, so lists,
-   tables, headings and quotes get their spacing back here (the global
-   `* { margin: 0; padding: 0 }` reset strips it). */
-.notebook-list {
-    list-style: none;
-    margin-top: 16px;
-    max-width: 720px;
-}
-
-.notebook-list li {
-    padding: 6px 0;
-    border-bottom: 1px solid #000000;
-}
-
-.notebook-date {
-    margin-right: 8px;
-}
-
-.notebook-lang {
-    background-color: #00ffaa;
-    padding: 0 4px;
-    margin-right: 8px;
-}
-
-.notebook-meta .notebook-lang {
-    margin-right: 0;
-}
-
-.notebook-back {
-    margin-bottom: 12px;
-}
-
-.notebook-meta {
-    margin: 4px 0 16px;
-}
-
-.notebook-body {
-    max-width: 720px;
-}
-
-.notebook-body h1,
-.notebook-body h2,
-.notebook-body h3 {
-    font-size: 16px;
-    margin: 20px 0 8px;
-}
-
-.notebook-body p,
-.notebook-body ul,
-.notebook-body ol,
-.notebook-body blockquote,
-.notebook-body table,
-.notebook-body pre {
-    margin: 8px 0;
-}
-
-.notebook-body ul,
-.notebook-body ol {
-    padding-left: 20px;
-}
-
-.notebook-body li ul,
-.notebook-body li ol {
-    margin: 2px 0;
-}
-
-.notebook-body blockquote {
-    border-left: 3px solid #00ffaa;
-    padding-left: 10px;
-}
-
-/* Wide vocab tables scroll sideways on a phone instead of overflowing. */
-.notebook-body table {
-    display: block;
-    overflow-x: auto;
-    border-collapse: collapse;
-}
-
-.notebook-body th,
-.notebook-body td {
-    border: 1px solid #000000;
-    padding: 4px 8px;
-    text-align: left;
-    vertical-align: top;
-}
-
-.notebook-body th {
-    background-color: #000000;
-    color: #00ffaa;
-}
-
-/* ---------- Password lock ----------
-   Lock screen in front of `locked: true` pages (see notebook-lock.js).
-   These elements set their own display, which would override the plain
-   `hidden` attribute the script toggles — so restate it for them. */
-.lock-form[hidden],
-.lock-bar[hidden] {
+/* ---------- Learning notebook: corrections ----------
+   /cekydelearningnotebook/ — a password form, then a form for recording
+   corrections and the list of them (cekydelearningnotebook/app.js). The
+   global `* { margin: 0; padding: 0 }` reset applies, so spacing is set
+   here. Elements that set their own display restate `hidden`. */
+.nb-login[hidden],
+.nb-app[hidden],
+.nb-filter[hidden] {
     display: none;
 }
 
-.lock-form {
+.nb-login,
+.nb-form {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
+    max-width: 720px;
+}
+
+.nb-login {
     max-width: 280px;
 }
 
-.lock-form input {
+.nb-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+
+.nb input,
+.nb textarea {
     font-family: 'zpix';
     font-size: 12px;
     width: 100%;
@@ -481,13 +403,17 @@ nav footer {
     padding: 6px 8px;
 }
 
-.lock-form input:focus {
+.nb textarea {
+    resize: vertical;
+}
+
+.nb input:focus,
+.nb textarea:focus {
     outline: 2px solid #00ffaa;
     outline-offset: 0;
 }
 
-.lock-form button,
-.lock-bar button {
+.nb button {
     font-family: 'zpix';
     font-size: 12px;
     line-height: 1;
@@ -498,84 +424,111 @@ nav footer {
     cursor: pointer;
 }
 
-.lock-form button:hover,
-.lock-bar button:hover {
+.nb button:hover,
+.nb button.active {
     background-color: #000000;
     color: #00ffd5;
 }
 
-.lock-form button:disabled {
+.nb button:disabled {
     opacity: 0.5;
     cursor: wait;
 }
 
-.lock-error {
-    color: #ff0000;
-    min-height: 1.5em;
+.nb details {
+    width: 100%;
 }
 
-/* Text-style button ("忘了密码 / 重新设置") under the password form. */
-.lock-form .lock-link {
-    border: none;
-    background: none;
-    padding: 0;
-    color: #000000;
-    text-decoration: underline;
-    text-underline-offset: 5px;
+.nb details[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
-.lock-form .lock-link:hover {
-    background-color: #000000;
-    color: #00ffd5;
+.nb summary {
+    cursor: pointer;
 }
 
-.lock-setup {
-    max-width: 420px;
-}
-
-.lock-actions {
+.nb-actions {
     display: flex;
     align-items: center;
     gap: 10px;
 }
 
-.lock-result {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #000000;
+.nb-hint {
+    color: #888888;
 }
 
-.lock-result[hidden] {
-    display: none;
+.nb-error {
+    color: #ff0000;
+    min-height: 1.5em;
 }
 
-.lock-result code {
-    background-color: #00ffaa;
-    padding: 0 2px;
-}
-
-/* The generated line is one long token; let it wrap anywhere. */
-.lock-result textarea {
-    font-family: monospace;
-    font-size: 12px;
-    width: 100%;
-    border: 1px solid #000000;
-    padding: 6px 8px;
-    word-break: break-all;
-    resize: vertical;
-}
-
-/* Small buttons pinned to the top-right while a locked page is open. */
-.lock-bar {
+/* 锁上, pinned to the top-right while the log is open. */
+.nb .nb-lock {
     position: fixed;
     top: 20px;
     right: 20px;
-    display: flex;
-    gap: 6px;
     z-index: 5;
+}
+
+.nb-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 20px 0 10px;
+}
+
+.nb-status {
+    margin: 10px 0;
+}
+
+.nb-list {
+    list-style: none;
+    max-width: 720px;
+}
+
+.nb-item {
+    position: relative;
+    border-bottom: 1px solid #000000;
+    padding: 10px 70px 10px 0;
+}
+
+.nb-item p {
+    margin-top: 4px;
+}
+
+/* User text keeps its own line breaks. */
+.nb-said,
+.nb-correct,
+.nb-note,
+.nb-example {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.nb-said {
+    color: #888888;
+}
+
+.nb-correct {
+    font-size: 14px;
+}
+
+.nb-lang {
+    background-color: #00ffaa;
+    padding: 0 4px;
+    margin-left: 8px;
+}
+
+.nb-example {
+    color: #555555;
+}
+
+.nb-item .nb-delete {
+    position: absolute;
+    top: 10px;
+    right: 0;
 }
 
 /* ---------- Mobile / narrow screens ----------
