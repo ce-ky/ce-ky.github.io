@@ -11,10 +11,12 @@
 // see admin/oauth-worker/README.md) -> Deploy. Then set admin/config.yml's
 // `base_url` to the Worker's own URL (https://<name>.<subdomain>.workers.dev).
 
+import { handleNotebook, notebookStatus } from "./notebook.js";
+
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
-const WORKER_VERSION = "2026-08-26-1";
+const WORKER_VERSION = "2026-12-16-1";
 
 export default {
   async fetch(request, env) {
@@ -28,6 +30,8 @@ export default {
             worker_version: WORKER_VERSION,
             has_client_id: Boolean(env.GITHUB_CLIENT_ID),
             has_client_secret: Boolean(env.GITHUB_CLIENT_SECRET),
+            // Learning notebook API (notebook.js): D1 binding + password secret.
+            ...notebookStatus(env),
           }, null, 2),
           { headers: { "Content-Type": "application/json" } }
         );
@@ -37,6 +41,9 @@ export default {
       }
       if (url.pathname === "/callback") {
         return handleCallback(url, env);
+      }
+      if (url.pathname.startsWith("/notebook/")) {
+        return handleNotebook(request, env, url);
       }
       return new Response("Not found: " + url.pathname, { status: 404 });
     } catch (err) {

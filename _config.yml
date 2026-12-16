@@ -9,6 +9,11 @@ theme: null
 
 markdown: kramdown
 
+# The learning notebook page (/cekydelearningnotebook/) is only a shell;
+# its records and password live on this Cloudflare Worker — the same one
+# /admin logs in through (see admin/oauth-worker/notebook.js and README).
+notebook_api: https://ce-ky-github-io.xt2236.workers.dev
+
 collections:
   projects:
     output: true
@@ -72,3 +77,6 @@ exclude:
   - CONTENT.md
   - admin/oauth-worker
   - wrangler.toml
+  # Design notes/plans. GitHub Pages renders .md files even without front
+  # matter, so these would otherwise be published as pages.
+  - docs

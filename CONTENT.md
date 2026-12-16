@@ -76,3 +76,47 @@ Drawings:
 
 Files inside each folder list in filename order, so prefix filenames with a
 number (`01-`, `02-`, ...) if you care about the order they appear in.
+
+## Learning notebook (unlisted)
+
+`https://ce-ky.github.io/cekydelearningnotebook/` is a hidden page for
+recording the sentences and phrases you got corrected on in conversation
+practice. Nothing on the site links to it and it tells search engines not
+to index it, so you only get there by typing the URL.
+
+The page in this repo is only a shell. The records and the password live
+on Cloudflare, behind the same Worker that `/admin` logs in through
+(`admin/oauth-worker/notebook.js`), in a D1 database called
+`ce-ky-notebook`. Nothing you record ends up in this public repo.
+
+### Using it
+
+- Enter the password once per device; the device stays signed in for
+  180 days, or until you click **锁上** (top right) on it.
+- Fill in **我说的** (what you said) and **正确说法** (the corrected
+  version); **要点** (why, or how the phrase is used) is optional. Under
+  **更多** you can add an example sentence and the language. The language
+  you last used is kept for the next record.
+- **保存**, or Ctrl / ⌘ + Enter. The newest record is at the top; the
+  buttons above the list filter by language. **删除** asks before it
+  deletes.
+- If saving fails (offline, Cloudflare down) the page says so and keeps
+  what you typed, so you can just press 保存 again.
+
+### Setting it up / changing the password
+
+One-time setup is in `admin/oauth-worker/README.md`, section 5: the D1
+database ID goes in `wrangler.toml`, the password goes in the GitHub
+secret `NOTEBOOK_PASSWORD`, then run the **Set Cloudflare Worker secrets**
+workflow (Actions tab). `https://ce-ky-github-io.xt2236.workers.dev/status`
+shows `has_notebook_db` and `has_notebook_password` as `true` when both
+are in place. Until then the page says **Cloudflare 上还没设置好**.
+
+To change the password, update the `NOTEBOOK_PASSWORD` secret and run the
+workflow again. Every device that was signed in is asked for the new
+password; the records stay as they are.
+
+- The password is checked on Cloudflare, never in the page or the repo.
+  After 10 wrong tries in 15 minutes, logins from that network are
+  refused for a while; devices already signed in keep working.
+- Use a password you don't use anywhere else.

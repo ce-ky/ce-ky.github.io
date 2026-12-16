@@ -1,0 +1,61 @@
+---
+layout: default
+title: 纠正记录
+permalink: /cekydelearningnotebook/
+noindex: true
+sitemap: false
+---
+{% comment %}
+  Learning notebook: corrections from conversation practice. Unlisted on
+  purpose — nothing else on the site links here. This page is only a shell:
+  the password check and the records live on the Cloudflare Worker at
+  site.notebook_api (admin/oauth-worker/notebook.js); app.js talks to it.
+{% endcomment %}
+<main class="content nb" id="nb" data-api="{{ site.notebook_api }}">
+  <noscript><p>这个页面需要开启 JavaScript。</p></noscript>
+
+  <form id="nb-login" class="nb-login" hidden>
+    <p class="entry-name">请输入密码</p>
+    <input type="password" id="nb-password" aria-label="密码" placeholder="密码" autocomplete="current-password" required>
+    <button type="submit">进入</button>
+    <p id="nb-login-error" class="nb-error" role="alert"></p>
+  </form>
+
+  <div id="nb-app" class="nb-app" hidden>
+    <button type="button" id="nb-lock" class="nb-lock">锁上</button>
+    <p class="entry-name">纠正记录</p>
+
+    <form id="nb-form" class="nb-form" novalidate>
+      <label>我说的
+        <textarea id="nb-said" rows="2" placeholder="被纠正的原句"></textarea>
+      </label>
+      <label>正确说法
+        <textarea id="nb-correct" rows="2"></textarea>
+      </label>
+      <label>要点
+        <textarea id="nb-note" rows="2" placeholder="为什么错 / 这个短语怎么用（选填）"></textarea>
+      </label>
+      <details id="nb-more">
+        <summary id="nb-more-label">更多：例句、语言</summary>
+        <label>例句
+          <textarea id="nb-example" rows="2" placeholder="选填"></textarea>
+        </label>
+        <label>语言
+          <input id="nb-language" list="nb-languages" placeholder="比如 English / 日本語（选填）" autocomplete="off">
+        </label>
+        <datalist id="nb-languages"></datalist>
+      </details>
+      <div class="nb-actions">
+        <button type="submit" id="nb-save">保存</button>
+        <span class="nb-hint">Ctrl / ⌘ + Enter</span>
+      </div>
+      <p id="nb-form-error" class="nb-error" role="alert"></p>
+    </form>
+
+    <div id="nb-filter" class="nb-filter" role="group" aria-label="按语言筛选" hidden></div>
+    <p id="nb-list-status" class="nb-status"></p>
+    <ul id="nb-list" class="nb-list"></ul>
+  </div>
+</main>
+
+<script src="/cekydelearningnotebook/app.js?v={{ site.time | date: '%s' }}" defer></script>

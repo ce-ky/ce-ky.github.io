@@ -361,6 +361,176 @@ nav footer {
     cursor: pointer;
 }
 
+/* ---------- Learning notebook: corrections ----------
+   /cekydelearningnotebook/ — a password form, then a form for recording
+   corrections and the list of them (cekydelearningnotebook/app.js). The
+   global `* { margin: 0; padding: 0 }` reset applies, so spacing is set
+   here. Elements that set their own display restate `hidden`. */
+.nb-login[hidden],
+.nb-app[hidden],
+.nb-filter[hidden] {
+    display: none;
+}
+
+.nb-login,
+.nb-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 720px;
+}
+
+.nb-login {
+    max-width: 280px;
+}
+
+.nb-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+
+.nb input,
+.nb textarea {
+    font-family: 'zpix';
+    font-size: 12px;
+    width: 100%;
+    border: 1px solid #000000;
+    background-color: #ffffff;
+    color: #000000;
+    padding: 6px 8px;
+}
+
+.nb textarea {
+    resize: vertical;
+}
+
+.nb input:focus,
+.nb textarea:focus {
+    outline: 2px solid #00ffaa;
+    outline-offset: 0;
+}
+
+.nb button {
+    font-family: 'zpix';
+    font-size: 12px;
+    line-height: 1;
+    border: 1px solid #000000;
+    background-color: #ffffff;
+    color: #000000;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.nb button:hover,
+.nb button.active {
+    background-color: #000000;
+    color: #00ffd5;
+}
+
+.nb button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.nb details {
+    width: 100%;
+}
+
+.nb details[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.nb summary {
+    cursor: pointer;
+}
+
+.nb-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nb-hint {
+    color: #888888;
+}
+
+.nb-error {
+    color: #ff0000;
+    min-height: 1.5em;
+}
+
+/* 锁上, pinned to the top-right while the log is open. */
+.nb .nb-lock {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 5;
+}
+
+.nb-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 20px 0 10px;
+}
+
+.nb-status {
+    margin: 10px 0;
+}
+
+.nb-list {
+    list-style: none;
+    max-width: 720px;
+}
+
+.nb-item {
+    position: relative;
+    border-bottom: 1px solid #000000;
+    padding: 10px 70px 10px 0;
+}
+
+.nb-item p {
+    margin-top: 4px;
+}
+
+/* User text keeps its own line breaks. */
+.nb-said,
+.nb-correct,
+.nb-note,
+.nb-example {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.nb-said {
+    color: #888888;
+}
+
+.nb-correct {
+    font-size: 14px;
+}
+
+.nb-lang {
+    background-color: #00ffaa;
+    padding: 0 4px;
+    margin-left: 8px;
+}
+
+.nb-example {
+    color: #555555;
+}
+
+.nb-item .nb-delete {
+    position: absolute;
+    top: 10px;
+    right: 0;
+}
+
 /* ---------- Mobile / narrow screens ----------
    The desktop layout is a fixed nav column on the right with the content
    on the left. On a phone that column would eat the screen, so below
