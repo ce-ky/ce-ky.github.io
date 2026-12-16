@@ -76,3 +76,29 @@ Drawings:
 
 Files inside each folder list in filename order, so prefix filenames with a
 number (`01-`, `02-`, ...) if you care about the order they appear in.
+
+## Learning notebook (unlisted)
+
+`https://ce-ky.github.io/cekydelearningnotebook/` is a fifth, hidden
+section for language-learning notes. Nothing on the site links to it and
+every page in it tells search engines not to index it, so you only get
+there by typing the URL. It is **unlisted, not private**: anyone who has
+the URL can open it, and since this repo is public the note files can be
+read on GitHub too.
+
+Add a note in `/admin` under **学习笔记 Notebook**, or create a file in
+`_cekydelearningnotebook/` named `YYYY-MM-DD-anything.md`:
+
+```markdown
+---
+title: "第 3 课"
+date: 2026-12-16
+language: "日本語"   # optional, shown as a tag
+---
+Markdown body: headings, lists, tables, > quotes all work.
+```
+
+The list on the notebook page is newest first, by `date`. Always give a
+date: a note without one (in front matter or filename) floats to the top
+with no date shown. Don't add the notebook to the navbar or to a
+`robots.txt`; either would point people at it.
