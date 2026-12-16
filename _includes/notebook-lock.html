@@ -11,9 +11,35 @@
     <input type="password" id="lock-password" aria-label="密码" placeholder="密码" autocomplete="current-password" required>
     <button type="submit">进入</button>
     <p id="lock-error" class="lock-error" role="alert"></p>
+    <button type="button" id="lock-forgot" class="lock-link">忘了密码 / 重新设置</button>
+  </form>
+
+  {% comment %} Turns a new password into the line to paste into _config.yml.
+     Nothing is saved or sent anywhere from here, so it's harmless for anyone
+     else to use: only the repo owner can commit that line. {% endcomment %}
+  <form id="lock-setup" class="lock-form lock-setup" hidden>
+    <p class="entry-name" id="lock-setup-title">设置密码</p>
+    <p>请用一个别处没用过的密码，至少 6 个字符。</p>
+    <input type="password" id="lock-new" aria-label="新密码" placeholder="新密码" autocomplete="new-password" required>
+    <input type="password" id="lock-confirm" aria-label="再输一遍" placeholder="再输一遍" autocomplete="new-password" required>
+    <div class="lock-actions">
+      <button type="submit">生成</button>
+      <button type="button" id="lock-cancel" hidden>返回</button>
+    </div>
+    <p id="lock-setup-error" class="lock-error" role="alert"></p>
+
+    <div id="lock-result" class="lock-result" hidden>
+      <p>还差一步：复制下面这一行，点"去 GitHub 粘贴"，在打开的 _config.yml 里找到 <code>notebook_password:</code> 开头的那一行，整行换成它，再点 Commit changes。一两分钟后新密码生效。</p>
+      <textarea id="lock-line" rows="3" readonly></textarea>
+      <div class="lock-actions">
+        <button type="button" id="lock-copy">复制</button>
+        <a id="lock-edit" href="https://github.com/ce-ky/ce-ky.github.io/edit/main/_config.yml" target="_blank" rel="noopener">去 GitHub 粘贴 →</a>
+      </div>
+    </div>
   </form>
 </main>
 
 <div id="lock-bar" class="lock-bar" hidden>
+  <button type="button" id="lock-change">改密码</button>
   <button type="button" id="lock-relock">锁上</button>
 </div>

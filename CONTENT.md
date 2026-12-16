@@ -102,3 +102,25 @@ The list on the notebook page is newest first, by `date`. Always give a
 date: a note without one (in front matter or filename) floats to the top
 with no date shown. Don't add the notebook to the navbar or to a
 `robots.txt`; either would point people at it.
+
+### Password
+
+Every notebook page asks for a password first. The site never stores the
+password itself, only a fingerprint of it in `_config.yml`
+(`notebook_password`).
+
+- **Setting it the first time / changing it:** open the notebook page.
+  With no password set yet it shows **设置密码**; once one is set, unlock
+  and use **改密码** (top right), or **忘了密码 / 重新设置** on the lock
+  screen if you've forgotten it. Type the new password twice, copy the
+  line it gives you, click **去 GitHub 粘贴**, replace the
+  `notebook_password: ...` line in `_config.yml` with it, and commit. The
+  new password works a minute or two later, and every device that was
+  unlocked has to enter it again.
+- Each device remembers the unlock; **锁上** forgets it on that device.
+- **What it doesn't protect:** the notebook content is still in the page
+  source and in this public repo, so anyone who views source or browses
+  the repo can read it without the password. It keeps out people who
+  just open the URL. Use a password you don't use anywhere else.
+- Any page can be locked the same way by adding `locked: true` to its
+  front matter.

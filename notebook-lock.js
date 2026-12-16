@@ -11,6 +11,8 @@
 (function () {
   var STORAGE_KEY = 'notebookUnlocked';
   var PREFIX = 'pbkdf2-sha256';
+  var ITERATIONS = 600000;
+  var MIN_LENGTH = 6;
 
   var lock = document.getElementById('notebook-lock');
   var content = document.getElementById('locked-content');
@@ -20,7 +22,19 @@
   var unlockForm = document.getElementById('lock-unlock');
   var passwordInput = document.getElementById('lock-password');
   var errorEl = document.getElementById('lock-error');
+  var setupForm = document.getElementById('lock-setup');
+  var setupTitle = document.getElementById('lock-setup-title');
+  var newInput = document.getElementById('lock-new');
+  var confirmInput = document.getElementById('lock-confirm');
+  var setupError = document.getElementById('lock-setup-error');
+  var cancelButton = document.getElementById('lock-cancel');
+  var result = document.getElementById('lock-result');
+  var lineOutput = document.getElementById('lock-line');
+  var copyButton = document.getElementById('lock-copy');
   var stored = lock.getAttribute('data-password') || '';
+  // Where 返回 on the set-up form goes: 'open', 'unlock', or null when
+  // there's no password yet and set-up is the only thing to show.
+  var returnTo = null;
 
   function toB64(bytes) {
     var s = '';
@@ -84,14 +98,29 @@
     } catch (e) { /* storage blocked: unlock just won't be remembered */ }
   }
 
-  // state: 'open' shows the page; 'unlock' shows the password form.
+  // state: 'open' shows the page; 'unlock' the password form; 'setup' the
+  // set/change-password form.
   function show(state) {
     var open = state === 'open';
     lock.hidden = open;
     content.hidden = !open;
     if (bar) bar.hidden = !open;
     unlockForm.hidden = state !== 'unlock';
+    setupForm.hidden = state !== 'setup';
     if (state === 'unlock') passwordInput.focus();
+    if (state === 'setup') newInput.focus();
+  }
+
+  function openSetup(title, from) {
+    returnTo = from;
+    setupTitle.textContent = title;
+    cancelButton.hidden = !from;
+    newInput.value = '';
+    confirmInput.value = '';
+    setupError.textContent = '';
+    result.hidden = true;
+    lineOutput.value = '';
+    show('setup');
   }
 
   function setError(text) {
@@ -101,7 +130,7 @@
   unlockForm.addEventListener('submit', function (event) {
     event.preventDefault();
     if (!parse(stored)) {
-      setError('网站上保存的密码设置格式不对，需要重新设置密码。');
+      setError('网站上保存的密码设置格式不对，点下面的"重新设置"生成一个新的。');
       return;
     }
     var button = unlockForm.querySelector('button[type="submit"]');
@@ -132,8 +161,66 @@
     show('unlock');
   });
 
+  document.getElementById('lock-change').addEventListener('click', function () {
+    openSetup('改密码', 'open');
+  });
+
+  document.getElementById('lock-forgot').addEventListener('click', function () {
+    openSetup('重新设置密码', 'unlock');
+  });
+
+  cancelButton.addEventListener('click', function () {
+    if (returnTo) show(returnTo);
+  });
+
+  setupForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    result.hidden = true;
+    if (newInput.value.length < MIN_LENGTH) {
+      setupError.textContent = '密码至少要 ' + MIN_LENGTH + ' 个字符。';
+      return;
+    }
+    if (newInput.value !== confirmInput.value) {
+      setupError.textContent = '两次输入的密码不一样。';
+      return;
+    }
+    var button = setupForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    setupError.textContent = '生成中…';
+    var salt = window.crypto.getRandomValues(new Uint8Array(16));
+    fingerprint(newInput.value, salt, ITERATIONS)
+      .then(function (fp) {
+        lineOutput.value = 'notebook_password: "' + fp + '"';
+        copyButton.textContent = '复制';
+        result.hidden = false;
+        setupError.textContent = '';
+        newInput.value = '';
+        confirmInput.value = '';
+      })
+      .catch(function () {
+        setupError.textContent = '这个浏览器没法生成密码，换一个浏览器试试。';
+      })
+      .then(function () {
+        button.disabled = false;
+      });
+  });
+
+  copyButton.addEventListener('click', function () {
+    function done() { copyButton.textContent = '已复制'; }
+    function fallback() {
+      lineOutput.select();
+      try { if (document.execCommand('copy')) done(); } catch (e) { /* leave it selected */ }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lineOutput.value).then(done, fallback);
+    } else {
+      fallback();
+    }
+  });
+
   // Only a remembered unlock of the *current* fingerprint counts, so
   // changing the password locks every device again.
-  if (parse(stored) && remembered() === stored) show('open');
+  if (!stored) openSetup('设置密码', null);
+  else if (parse(stored) && remembered() === stored) show('open');
   else show('unlock');
 })();

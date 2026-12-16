@@ -514,6 +514,60 @@ nav footer {
     min-height: 1.5em;
 }
 
+/* Text-style button ("忘了密码 / 重新设置") under the password form. */
+.lock-form .lock-link {
+    border: none;
+    background: none;
+    padding: 0;
+    color: #000000;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+.lock-form .lock-link:hover {
+    background-color: #000000;
+    color: #00ffd5;
+}
+
+.lock-setup {
+    max-width: 420px;
+}
+
+.lock-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.lock-result {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #000000;
+}
+
+.lock-result[hidden] {
+    display: none;
+}
+
+.lock-result code {
+    background-color: #00ffaa;
+    padding: 0 2px;
+}
+
+/* The generated line is one long token; let it wrap anywhere. */
+.lock-result textarea {
+    font-family: monospace;
+    font-size: 12px;
+    width: 100%;
+    border: 1px solid #000000;
+    padding: 6px 8px;
+    word-break: break-all;
+    resize: vertical;
+}
+
 /* Small buttons pinned to the top-right while a locked page is open. */
 .lock-bar {
     position: fixed;
