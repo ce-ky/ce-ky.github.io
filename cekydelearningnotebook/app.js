@@ -337,6 +337,13 @@
   });
 
   // ＋ opens the panel, or just puts the cursor back in 我说的 if it's open.
+  // Recall practice: 正确说法 and 例句 are blurred (style.css); clicking or
+  // tapping one keeps it shown, and again blurs it.
+  list.addEventListener('click', function (event) {
+    var td = event.target.closest('td.nb-correct, td.nb-example');
+    if (td) td.classList.toggle('nb-revealed');
+  });
+
   addButton.addEventListener('click', function () {
     if (panel.hidden) openPanel();
     else saidInput.focus();

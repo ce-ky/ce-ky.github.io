@@ -97,6 +97,9 @@ on Cloudflare, behind the same Worker that `/admin` logs in through
   through) / 正确说法 / 要点 / 例句. The buttons above it filter by
   language; **删除** at the end of a row asks before it deletes. On a phone
   the table scrolls sideways.
+- For recall practice, **正确说法** and **例句** (which usually contains
+  the answer) are blurred. Hover over one to see it; click it (tap on a
+  phone) to keep it shown, and again to blur it.
 - **＋** (next to the title) opens the entry panel on the right (full
   screen on a phone). Fill in **我说的** (what you said) and **正确说法**
   (the corrected version); **要点** (why, or how the phrase is used) is
