@@ -261,7 +261,10 @@
           formError.textContent = '有一格内容太长了（每格最多 2000 字），改短一点再保存。';
         } else if (res.status === 503) {
           formError.textContent = MESSAGES.not_configured;
-        } else if (res.status !== 401) {
+        } else if (res.status === 401) {
+          // signOut() already showed the password form; this shows after it.
+          formError.textContent = '还没保存：重新输入密码后再点一次保存（内容还在）。';
+        } else {
           formError.textContent = '没保存上，稍后再点一次保存（内容还在）。';
         }
       }, function () {
@@ -290,6 +293,7 @@
     call('DELETE', '/notebook/corrections/' + record.id).then(function (res) {
       if (res.status === 204 || res.status === 404) {
         records = records.filter(function (r) { return r.id !== record.id; });
+        listStatus.textContent = '';
         render();
       } else if (res.status !== 401) {
         button.disabled = false;
