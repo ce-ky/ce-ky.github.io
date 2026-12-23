@@ -43,6 +43,7 @@
   var prevButton = $('nb-prev');
   var nextButton = $('nb-next');
   var allLabel = $('nb-all-label');
+  var shuffleButton = $('nb-shuffle');
 
   var MESSAGES = {
     wrong_password: '密码不对',
@@ -64,6 +65,11 @@
   var lastIndex = 0;
   var flipped = false;
   var shownId = null;  // the record the card showed last time it was drawn
+  var shuffled = false;  // 打乱: the deck follows shuffleOrder (record ids)
+  var shuffleOrder = [];
+  var touchX = null;
+  var touchY = 0;
+  var swipedAt = 0;
 
   // ---------- storage ----------
 
@@ -142,6 +148,8 @@
     currentId = null;
     lastIndex = 0;
     flipped = false;
+    shuffled = false;
+    shuffleOrder = [];
     render();
     showLogin(message);
   }
@@ -255,9 +263,21 @@
 
   // ---------- the card ----------
 
-  // The cards in the order they're shown: the filtered records, newest first.
+  // The cards in the order they're shown: the filtered records, newest first,
+  // or in the 打乱 order.
   function deck() {
-    return records.filter(function (r) { return !filter || r.language === filter; });
+    var shown = records.filter(function (r) { return !filter || r.language === filter; });
+    if (!shuffled) return shown;
+    var byId = {};
+    shown.forEach(function (r) { byId[r.id] = r; });
+    return shuffleOrder.map(function (id) { return byId[id]; }).filter(Boolean);
+  }
+
+  // A random order of the given ids (Fisher–Yates, on a copy).
+  function shuffleIds(ids) {
+    var a = ids.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
   }
 
   function fillMeta(face, r, position) {
@@ -307,6 +327,9 @@
     card.classList.toggle('nb-empty', !r);
     prevButton.hidden = cards.length < 2;
     nextButton.hidden = cards.length < 2;
+    shuffleButton.hidden = cards.length < 2;
+    shuffleButton.classList.toggle('active', shuffled);
+    shuffleButton.setAttribute('aria-pressed', String(shuffled));
     showSide();
   }
 
@@ -382,6 +405,7 @@
           records.unshift(res.data);
           if (filter && res.data.language !== filter) filter = '';
           currentId = res.data.id;
+          if (shuffled) shuffleOrder.unshift(res.data.id);
           store(LANGUAGE_KEY, record.language);
           saidInput.value = '';
           correctInput.value = '';
@@ -426,6 +450,7 @@
     call('DELETE', '/notebook/corrections/' + record.id).then(function (res) {
       if (res.status === 204 || res.status === 404) {
         records = records.filter(function (r) { return r.id !== record.id; });
+        shuffleOrder = shuffleOrder.filter(function (id) { return id !== record.id; });
         listStatus.textContent = '';
         render();
       } else if (res.status !== 401) {
@@ -458,10 +483,41 @@
   $('nb-close').addEventListener('click', closePanel);
 
   // The card: a click anywhere on it turns it over; the arrows (outside it)
-  // change the card.
-  card.addEventListener('click', function () { setFlipped(!flipped); });
+  // change the card, and so does a sideways swipe on a phone. The click a
+  // browser may send right after a swipe doesn't turn it.
+  card.addEventListener('click', function () {
+    if (Date.now() - swipedAt < 500) return;
+    setFlipped(!flipped);
+  });
   prevButton.addEventListener('click', function () { move(-1); });
   nextButton.addEventListener('click', function () { move(1); });
+
+  card.addEventListener('touchstart', function (event) {
+    if (event.touches.length !== 1) { touchX = null; return; }
+    touchX = event.touches[0].clientX;
+    touchY = event.touches[0].clientY;
+  }, { passive: true });
+
+  card.addEventListener('touchend', function (event) {
+    if (touchX === null) return;
+    var touch = event.changedTouches[0];
+    var dx = touch.clientX - touchX;
+    var dy = touch.clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      swipedAt = Date.now();
+      move(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  // 打乱: a fresh random order each time it's turned on; off is newest first.
+  shuffleButton.addEventListener('click', function () {
+    shuffled = !shuffled;
+    shuffleOrder = shuffled ? shuffleIds(records.map(function (r) { return r.id; })) : [];
+    currentId = null;
+    lastIndex = 0;
+    renderCard();
+  });
 
   // Esc closes the panel. Space / Enter turn the card, ← → change it, but not
   // while typing, on a button or link (which has its own Space / Enter), or

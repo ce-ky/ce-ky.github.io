@@ -98,8 +98,10 @@ on Cloudflare, behind the same Worker that `/admin` logs in through
   card (or press Space) to turn it over: **正确说法**, with **要点** and
   **例句** under it. Click again to turn it back. The arrows on the card's
   left and right edges (or ← →) go to the previous / next card, front up;
-  they wrap around at the ends. The buttons above the card filter by
-  language.
+  they wrap around at the ends. On a phone you can also swipe the card
+  left or right. The buttons above the card filter by language; **打乱**
+  (at the right) puts the cards in a random order, and pressing it again
+  goes back to newest first.
 - **全部记录** under the card opens the table of every record (日期 /
   语言 / 我说的 / 正确说法 / 要点 / 例句), newest first. **删除** at the end
   of a row asks before it deletes. On a phone the table scrolls sideways.

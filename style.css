@@ -372,7 +372,8 @@ nav footer {
 .nb-filter[hidden],
 .nb-panel[hidden],
 .nb-deck[hidden],
-.nb .nb-arrow[hidden] {
+.nb .nb-arrow[hidden],
+.nb .nb-shuffle[hidden] {
     display: none;
 }
 
@@ -517,11 +518,23 @@ nav footer {
     font-size: 16px;
 }
 
+/* Above the card: the language buttons, and 打乱 at the far end. */
+.nb-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 20px 0 10px;
+}
+
 .nb-filter {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin: 20px 0 10px;
+}
+
+.nb .nb-shuffle {
+    margin-left: auto;
 }
 
 .nb-status {
@@ -540,6 +553,7 @@ nav footer {
 .nb-card {
     perspective: 2000px;  /* long enough that a wide card doesn't swing past the page edge mid-flip */
     cursor: pointer;
+    touch-action: pan-y;  /* sideways swipes go to app.js (change the card), up/down still scrolls */
     -webkit-tap-highlight-color: transparent;
 }
 
