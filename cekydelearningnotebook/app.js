@@ -34,6 +34,7 @@
   var addButton = $('nb-add');
   var deckEl = $('nb-deck');
   var card = $('nb-card');
+  var cardInner = card.querySelector('.nb-card-inner');
   var front = card.querySelector('.nb-front');
   var back = card.querySelector('.nb-back');
   var cardSaid = $('nb-card-said');
@@ -314,7 +315,8 @@
     var r = cards[index];
     currentId = r ? r.id : null;
     lastIndex = r ? index : 0;
-    if (currentId !== shownId) flipped = false;
+    var changed = currentId !== shownId;
+    if (changed) flipped = false;
     shownId = currentId;
 
     var position = r ? (index + 1) + ' / ' + cards.length : '';
@@ -330,7 +332,16 @@
     shuffleButton.hidden = cards.length < 2;
     shuffleButton.classList.toggle('active', shuffled);
     shuffleButton.setAttribute('aria-pressed', String(shuffled));
-    showSide();
+    // A new card that was showing its back snaps to the front without the
+    // turn: turning back would show the new card's answer on the way.
+    if (changed && card.classList.contains('nb-flipped')) {
+      cardInner.style.transition = 'none';
+      showSide();
+      void cardInner.offsetWidth;  // apply the snap before the transition comes back
+      cardInner.style.transition = '';
+    } else {
+      showSide();
+    }
   }
 
   // Shows the card at index (wrapping around both ends), front up.
@@ -519,9 +530,18 @@
     renderCard();
   });
 
-  // Esc closes the panel. Space / Enter turn the card, ← → change it, but not
-  // while typing, on a button or link (which has its own Space / Enter), or
-  // with a modifier held.
+  // A mouse click (or tap) on an arrow, a toolbar button or 全部记录 doesn't
+  // leave focus there, so Space then turns the card instead of pressing that
+  // control again. Keyboard presses (detail 0) keep their focus.
+  app.addEventListener('click', function (event) {
+    if (!event.detail || !event.target.closest) return;
+    var control = event.target.closest('#nb-deck button, .nb-toolbar button, #nb-all > summary');
+    if (control) control.blur();
+  });
+
+  // Esc closes the panel. ← → change the card and Space / Enter turn it, but
+  // not while typing or with a modifier held; Space / Enter also leave a
+  // focused button or link alone (it has its own).
   document.addEventListener('keydown', function (event) {
     if (app.hidden) return;
     if (event.key === 'Escape') {
@@ -530,8 +550,9 @@
     }
     if (deckEl.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
     var target = event.target;
-    if (target.closest && target.closest('input, textarea, select, button, summary, a, #nb-panel')) return;
+    if (!target.closest || target.closest('input, textarea, select, [contenteditable], #nb-panel')) return;
     if (event.key === ' ' || event.key === 'Enter') {
+      if (target.closest('button, summary, a')) return;
       event.preventDefault();
       setFlipped(!flipped);
     } else if (event.key === 'ArrowLeft') {

@@ -428,10 +428,18 @@ nav footer {
     cursor: pointer;
 }
 
-.nb button:hover,
 .nb button.active {
     background-color: #000000;
     color: #00ffd5;
+}
+
+/* Only where there's a real pointer: touch browsers keep :hover on the last
+   tapped button, which would leave 打乱 looking on after it's turned off. */
+@media (hover: hover) {
+    .nb button:hover {
+        background-color: #000000;
+        color: #00ffd5;
+    }
 }
 
 .nb button:disabled {
