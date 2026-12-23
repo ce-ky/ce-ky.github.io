@@ -1,7 +1,9 @@
 // Corrections from conversation practice: what I said, the correct version,
-// and the point behind it. All data lives behind the notebook API on the
-// Cloudflare Worker (admin/oauth-worker/notebook.js); this page keeps only
-// the session token (and the last language used) in localStorage.
+// and the point behind it. The page centres on a flashcard (我说的 on the
+// front, 正确说法 on the back); the same records are listed in a table under
+// 全部记录. All data lives behind the notebook API on the Cloudflare Worker
+// (admin/oauth-worker/notebook.js); this page keeps only the session token
+// (and the last language used) in localStorage.
 (function () {
   var TOKEN_KEY = 'notebookToken';
   var LANGUAGE_KEY = 'notebookLanguage';
@@ -30,6 +32,17 @@
   var list = $('nb-list');
   var panel = $('nb-panel');
   var addButton = $('nb-add');
+  var deckEl = $('nb-deck');
+  var card = $('nb-card');
+  var front = card.querySelector('.nb-front');
+  var back = card.querySelector('.nb-back');
+  var cardSaid = $('nb-card-said');
+  var cardCorrect = $('nb-card-correct');
+  var cardNote = $('nb-card-note');
+  var cardExample = $('nb-card-example');
+  var prevButton = $('nb-prev');
+  var nextButton = $('nb-next');
+  var allLabel = $('nb-all-label');
 
   var MESSAGES = {
     wrong_password: '密码不对',
@@ -43,6 +56,14 @@
 
   var records = [];
   var filter = '';
+
+  // The card: which record it shows (by id, so a re-render keeps it), its
+  // place in the deck, and whether its back is showing.
+  var loaded = false;
+  var currentId = null;
+  var lastIndex = 0;
+  var flipped = false;
+  var shownId = null;  // the record the card showed last time it was drawn
 
   // ---------- storage ----------
 
@@ -117,6 +138,10 @@
     store(TOKEN_KEY, '');
     records = [];
     filter = '';
+    loaded = false;
+    currentId = null;
+    lastIndex = 0;
+    flipped = false;
     render();
     showLogin(message);
   }
@@ -126,6 +151,7 @@
     return call('GET', '/notebook/corrections').then(function (res) {
       if (res.status === 200 && res.data && Array.isArray(res.data.corrections)) {
         records = res.data.corrections;
+        loaded = true;
         listStatus.textContent = '';
         render();
       } else if (res.status === 503) {
@@ -170,6 +196,8 @@
       button.setAttribute('aria-pressed', String(lang === filter));
       button.addEventListener('click', function () {
         filter = lang;
+        currentId = null;
+        lastIndex = 0;
         render();
       });
       filterBar.appendChild(button);
@@ -221,8 +249,85 @@
     list.textContent = '';
     var shown = records.filter(function (r) { return !filter || r.language === filter; });
     shown.forEach(function (r) { list.appendChild(renderItem(r)); });
-    if (!records.length && !listStatus.textContent) listStatus.textContent = EMPTY;
-    else if (records.length && listStatus.textContent === EMPTY) listStatus.textContent = '';
+    allLabel.textContent = '全部记录（' + shown.length + '）';
+    renderCard();
+  }
+
+  // ---------- the card ----------
+
+  // The cards in the order they're shown: the filtered records, newest first.
+  function deck() {
+    return records.filter(function (r) { return !filter || r.language === filter; });
+  }
+
+  function fillMeta(face, r, position) {
+    var lang = face.querySelector('.nb-lang');
+    lang.textContent = (r && r.language) || '';
+    lang.hidden = !(r && r.language);
+    face.querySelector('.nb-card-pos').textContent = position;
+  }
+
+  function fillOptional(node, text) {
+    node.textContent = text || '';
+    node.hidden = !text;
+  }
+
+  // Only the face that's showing is read out, so the answer isn't announced
+  // before the card is turned.
+  function showSide() {
+    card.classList.toggle('nb-flipped', flipped);
+    front.setAttribute('aria-hidden', String(flipped));
+    back.setAttribute('aria-hidden', String(!flipped));
+  }
+
+  // Shows the current record (by id). If it's gone (deleted, filtered out),
+  // the card that took its place does: after a delete that's the next one,
+  // wrapping to the first. A card stays flipped only if it's the same card.
+  function renderCard() {
+    var cards = deck();
+    deckEl.hidden = !loaded;
+    var index = -1;
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].id === currentId) index = i;
+    }
+    if (index === -1) index = lastIndex < cards.length ? lastIndex : 0;
+    var r = cards[index];
+    currentId = r ? r.id : null;
+    lastIndex = r ? index : 0;
+    if (currentId !== shownId) flipped = false;
+    shownId = currentId;
+
+    var position = r ? (index + 1) + ' / ' + cards.length : '';
+    fillMeta(front, r, position);
+    fillMeta(back, r, position);
+    cardSaid.textContent = r ? r.said : EMPTY;
+    cardCorrect.textContent = r ? r.correct : '';
+    fillOptional(cardNote, r && r.note);
+    fillOptional(cardExample, r && r.example);
+    card.classList.toggle('nb-empty', !r);
+    prevButton.hidden = cards.length < 2;
+    nextButton.hidden = cards.length < 2;
+    showSide();
+  }
+
+  // Shows the card at index (wrapping around both ends), front up.
+  function showCard(index) {
+    var cards = deck();
+    if (!cards.length) return;
+    lastIndex = ((index % cards.length) + cards.length) % cards.length;
+    currentId = cards[lastIndex].id;
+    flipped = false;
+    renderCard();
+  }
+
+  function move(delta) {
+    showCard(lastIndex + delta);
+  }
+
+  function setFlipped(on) {
+    if (currentId === null) return;
+    flipped = on;
+    showSide();
   }
 
   function updateMoreLabel() {
@@ -276,6 +381,7 @@
         if (res.status === 201 && res.data && res.data.id !== undefined) {
           records.unshift(res.data);
           if (filter && res.data.language !== filter) filter = '';
+          currentId = res.data.id;
           store(LANGUAGE_KEY, record.language);
           saidInput.value = '';
           correctInput.value = '';
@@ -351,8 +457,34 @@
 
   $('nb-close').addEventListener('click', closePanel);
 
+  // The card: a click anywhere on it turns it over; the arrows (outside it)
+  // change the card.
+  card.addEventListener('click', function () { setFlipped(!flipped); });
+  prevButton.addEventListener('click', function () { move(-1); });
+  nextButton.addEventListener('click', function () { move(1); });
+
+  // Esc closes the panel. Space / Enter turn the card, ← → change it, but not
+  // while typing, on a button or link (which has its own Space / Enter), or
+  // with a modifier held.
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && !panel.hidden && !app.hidden) closePanel();
+    if (app.hidden) return;
+    if (event.key === 'Escape') {
+      if (!panel.hidden) closePanel();
+      return;
+    }
+    if (deckEl.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+    var target = event.target;
+    if (target.closest && target.closest('input, textarea, select, button, summary, a, #nb-panel')) return;
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      setFlipped(!flipped);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      move(-1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      move(1);
+    }
   });
 
   // ---------- start ----------
