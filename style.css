@@ -362,15 +362,18 @@ nav footer {
 }
 
 /* ---------- Learning notebook: corrections ----------
-   /cekydelearningnotebook/ — a password form, then a table of corrections
-   with an entry panel that ＋ opens on its right (cekydelearningnotebook/
-   app.js). The global `* { margin: 0; padding: 0 }` reset applies, so
+   /cekydelearningnotebook/ — a password form, then a flashcard of
+   corrections, with the table of all of them under 全部记录 and an entry
+   panel that ＋ opens on the right (cekydelearningnotebook/app.js). The global `* { margin: 0; padding: 0 }` reset applies, so
    spacing is set here. Elements that set their own display restate
    `hidden`. Phone layout: see the mobile block at the end of this file. */
 .nb-login[hidden],
 .nb-app[hidden],
 .nb-filter[hidden],
-.nb-panel[hidden] {
+.nb-panel[hidden],
+.nb-deck[hidden],
+.nb .nb-arrow[hidden],
+.nb .nb-shuffle[hidden] {
     display: none;
 }
 
@@ -425,10 +428,18 @@ nav footer {
     cursor: pointer;
 }
 
-.nb button:hover,
 .nb button.active {
     background-color: #000000;
     color: #00ffd5;
+}
+
+/* Only where there's a real pointer: touch browsers keep :hover on the last
+   tapped button, which would leave 打乱 looking on after it's turned off. */
+@media (hover: hover) {
+    .nb button:hover {
+        background-color: #000000;
+        color: #00ffd5;
+    }
 }
 
 .nb button:disabled {
@@ -515,15 +526,158 @@ nav footer {
     font-size: 16px;
 }
 
-.nb-filter {
+/* Above the card: the language buttons, and 打乱 at the far end. */
+.nb-toolbar {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
     gap: 6px;
     margin: 20px 0 10px;
 }
 
+.nb-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nb .nb-shuffle {
+    margin-left: auto;
+}
+
 .nb-status {
     margin: 10px 0;
+}
+
+/* The flashcard. Both faces sit in one grid cell, so the card is as tall
+   as its taller face, and flipping turns .nb-card-inner half a turn. The
+   arrows are siblings of the card laid over its edges: a click on one
+   never reaches the card's own click (which flips it). */
+.nb-deck {
+    position: relative;
+    margin: 10px 0 20px;
+}
+
+.nb-card {
+    perspective: 2000px;  /* long enough that a wide card doesn't swing past the page edge mid-flip */
+    cursor: pointer;
+    touch-action: pan-y;  /* sideways swipes go to app.js (change the card), up/down still scrolls */
+    -webkit-tap-highlight-color: transparent;
+}
+
+.nb-card:focus {
+    outline: none;
+}
+
+.nb-card:focus-visible {
+    outline: 2px solid #00ffaa;
+    outline-offset: 2px;
+}
+
+.nb-card-inner {
+    display: grid;
+    min-height: 220px;
+    transform-style: preserve-3d;
+    transition: transform 0.4s;
+}
+
+.nb-flipped .nb-card-inner {
+    transform: rotateY(180deg);
+}
+
+/* The ::after spacer and the main text's top margin share the free space,
+   so the sentence sits in the middle of the card under the meta line. */
+.nb-face {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 14px 56px;
+    border: 1px solid #000000;
+    background-color: #ffffff;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+
+.nb-face::after {
+    content: '';
+    margin-top: auto;
+}
+
+.nb-back {
+    transform: rotateY(180deg);
+}
+
+/* Language and position, across the top of each face (above the arrows). */
+.nb-card-meta {
+    display: flex;
+    gap: 10px;
+    margin: 0 -44px;
+}
+
+.nb-card-pos {
+    margin-left: auto;
+    color: #888888;
+}
+
+.nb-card-said,
+.nb-card-correct,
+.nb-card-note,
+.nb-card-example {
+    text-align: center;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.nb-card-said,
+.nb-card-correct {
+    margin-top: auto;
+    font-size: 24px;
+    line-height: 1.4;
+}
+
+.nb-card-example {
+    color: #555555;
+}
+
+.nb-card.nb-empty {
+    cursor: default;
+}
+
+.nb-empty .nb-card-said {
+    font-size: 12px;
+    color: #888888;
+}
+
+.nb .nb-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 24px;
+    transform: translateY(-50%);
+}
+
+.nb .nb-prev {
+    left: 8px;
+}
+
+.nb .nb-next {
+    right: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nb-card-inner {
+        transition: none;
+    }
+}
+
+/* The table, folded away under the card. */
+.nb-all {
+    margin-top: 10px;
 }
 
 .nb-table-wrap {
@@ -686,5 +840,17 @@ nav footer {
 
     .nb-table {
         min-width: 640px;
+    }
+
+    .nb-card {
+        perspective: 800px;
+    }
+
+    .nb-face {
+        padding: 14px 48px;
+    }
+
+    .nb-card-meta {
+        margin: 0 -36px;
     }
 }
