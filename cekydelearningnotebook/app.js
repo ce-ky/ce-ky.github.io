@@ -45,6 +45,15 @@
   var nextButton = $('nb-next');
   var allLabel = $('nb-all-label');
   var shuffleButton = $('nb-shuffle');
+  var modeOneButton = $('nb-mode-one');
+  var modeImportButton = $('nb-mode-import');
+  var importForm = $('nb-import');
+  var importPick = $('nb-import-pick');
+  var importFile = $('nb-import-file');
+  var importText = $('nb-import-text');
+  var importPreview = $('nb-import-preview');
+  var importGo = $('nb-import-go');
+  var importResult = $('nb-import-result');
 
   var MESSAGES = {
     wrong_password: '密码不对',
@@ -71,6 +80,14 @@
   var touchX = null;
   var touchY = 0;
   var swipedAt = 0;
+
+  // The ＋ panel: 新记录 ('one') or 导入 ('import'), and the records the
+  // import box would add (already-saved ones left out).
+  var mode = 'one';
+  var importRecords = [];
+  var MAX_IMPORT_BYTES = 1024 * 1024;
+  var MAX_IMPORT_RECORDS = 500;
+  var IMPORT_COLUMNS = ['said', 'correct', 'note', 'example', 'language', 'created_at'];
 
   // ---------- storage ----------
 
@@ -108,6 +125,184 @@
     });
   }
 
+  // ---------- import ----------
+
+  // Reads the INSERT INTO corrections files Claude makes:
+  //   INSERT INTO corrections (said, correct, ...) VALUES ('...', '...'), (...);
+  // with -- and /* */ comments. Values are '...' strings ('' is one quote) or
+  // NULL. Anything else stops the whole file. Returns {records, error}.
+  function readSqlImport(text) {
+    var tokens = [];
+    var i = 0;
+    var n = text.length;
+    while (i < n) {
+      var ch = text.charAt(i);
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === '-' && text.charAt(i + 1) === '-') {
+        var eol = text.indexOf('\n', i);
+        i = eol < 0 ? n : eol + 1;
+        continue;
+      }
+      if (ch === '/' && text.charAt(i + 1) === '*') {
+        var close = text.indexOf('*/', i + 2);
+        i = close < 0 ? n : close + 2;
+        continue;
+      }
+      if (ch === "'") {
+        var value = '';
+        var j = i + 1;
+        for (;;) {
+          var q = text.indexOf("'", j);
+          if (q < 0) return { records: [], error: '读不了：有引号没配对。整份都不会导入。' };
+          value += text.slice(j, q);
+          if (text.charAt(q + 1) === "'") { value += "'"; j = q + 2; continue; }
+          i = q + 1;
+          break;
+        }
+        tokens.push({ type: 'string', value: value });
+        continue;
+      }
+      var quoteEnd = { '"': '"', '`': '`', '[': ']' }[ch];
+      if (quoteEnd) {
+        var end = text.indexOf(quoteEnd, i + 1);
+        if (end < 0) return { records: [], error: '读不了：有引号没配对。整份都不会导入。' };
+        tokens.push({ type: 'name', value: text.slice(i + 1, end) });
+        i = end + 1;
+        continue;
+      }
+      var word = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i, i + 64));
+      if (word) {
+        tokens.push({ type: 'word', value: word[0] });
+        i += word[0].length;
+        continue;
+      }
+      tokens.push({ type: ch === '(' || ch === ')' || ch === ',' || ch === ';' ? ch : 'other', value: ch });
+      i++;
+    }
+
+    var statements = [[]];
+    tokens.forEach(function (t) {
+      if (t.type === ';') statements.push([]);
+      else statements[statements.length - 1].push(t);
+    });
+    statements = statements.filter(function (st) { return st.length; });
+
+    var records = [];
+    for (var si = 0; si < statements.length; si++) {
+      var read = readInsert(statements[si], si + 1);
+      if (read.error) return { records: [], error: read.error };
+      records = records.concat(read.records);
+    }
+    return { records: records, error: null };
+  }
+
+  function readInsert(st, number) {
+    var at = 0;
+    var refused = { error: '读不了第 ' + number + ' 段：不是写入 corrections 的 INSERT。整份都不会导入。' };
+    function peek() { return st[at] || { type: 'end', value: '' }; }
+    function isWord(t, w) { return t.type === 'word' && t.value.toUpperCase() === w; }
+    function isName(t) { return t.type === 'word' || t.type === 'name'; }
+
+    if (!isWord(st[at++] || {}, 'INSERT') || !isWord(st[at++] || {}, 'INTO')) return refused;
+    var table = st[at++];
+    if (!table || !isName(table) || table.value.toLowerCase() !== 'corrections') return refused;
+    if (peek().type !== '(') return refused;
+    at++;
+    var columns = [];
+    for (;;) {
+      var col = st[at++];
+      if (!col || !isName(col)) return refused;
+      var name = col.value.toLowerCase();
+      if (IMPORT_COLUMNS.indexOf(name) < 0 || columns.indexOf(name) >= 0) {
+        return { error: '读不了第 ' + number + ' 段：有不认识的列 ' + col.value + '。整份都不会导入。' };
+      }
+      columns.push(name);
+      var sep = st[at++] || {};
+      if (sep.type === ')') break;
+      if (sep.type !== ',') return refused;
+    }
+    if (columns.indexOf('said') < 0 || columns.indexOf('correct') < 0) {
+      return { error: '读不了第 ' + number + ' 段：缺少 said 或 correct 列。整份都不会导入。' };
+    }
+    if (!isWord(st[at++] || {}, 'VALUES')) return refused;
+
+    var records = [];
+    for (var row = 1; ; row++) {
+      var bad = { error: '读不了第 ' + number + ' 段第 ' + row + ' 行：值不对。整份都不会导入。' };
+      if (peek().type !== '(') return bad;
+      at++;
+      var values = [];
+      for (;;) {
+        var v = st[at++] || {};
+        if (v.type === 'string') values.push(v.value);
+        else if (isWord(v, 'NULL')) values.push('');
+        else return bad;
+        var next = st[at++] || {};
+        if (next.type === ')') break;
+        if (next.type !== ',') return bad;
+      }
+      if (values.length !== columns.length) return bad;
+      var record = { said: '', correct: '', note: '', example: '', language: '', created_at: '' };
+      columns.forEach(function (c, k) { record[c] = values[k]; });
+      records.push(record);
+      if (peek().type === 'end') break;
+      if (peek().type !== ',') return { error: '读不了第 ' + number + ' 段第 ' + (row + 1) + ' 行：值不对。整份都不会导入。' };
+      at++;
+    }
+    return { records: records };
+  }
+
+  function importKey(r) {
+    return r.said.trim() + '\u0000' + r.correct.trim();
+  }
+
+  function setImportButton(count) {
+    importGo.textContent = count ? '导入 ' + count + ' 条' : '导入';
+    importGo.disabled = !count;
+  }
+
+  // What the box would import: how many records, their dates, and how many
+  // are already saved (or repeat an earlier one in the same file).
+  function previewImport() {
+    var text = importText.value;
+    importRecords = [];
+    if (!text.trim()) {
+      importPreview.textContent = '';
+      setImportButton(0);
+      return;
+    }
+    if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
+      importPreview.textContent = '太大了：一次最多 1 MB。';
+      setImportButton(0);
+      return;
+    }
+    var read = readSqlImport(text);
+    var message;
+    if (read.error) {
+      message = read.error;
+    } else if (!read.records.length) {
+      message = '没有读到记录。';
+    } else if (read.records.length > MAX_IMPORT_RECORDS) {
+      message = '一次最多导入 ' + MAX_IMPORT_RECORDS + ' 条，这份有 ' + read.records.length + ' 条。';
+    } else {
+      var seen = {};
+      records.forEach(function (r) { seen[importKey(r)] = true; });
+      var dates = {};
+      var today = formatDate(new Date().toISOString());
+      read.records.forEach(function (r) {
+        dates[r.created_at ? (formatDate(r.created_at) || r.created_at) : today] = true;
+        if (seen[importKey(r)]) return;
+        seen[importKey(r)] = true;
+        importRecords.push(r);
+      });
+      var skipped = read.records.length - importRecords.length;
+      message = '读到 ' + read.records.length + ' 条（' + Object.keys(dates).sort().join('、') + '）' +
+        (!importRecords.length ? '，都已经有了。' : skipped ? '，' + skipped + ' 条已经有了，会跳过。' : '。');
+    }
+    importPreview.textContent = message;
+    setImportButton(importRecords.length);
+  }
+
   // ---------- views ----------
 
   function showLogin(message) {
@@ -130,7 +325,21 @@
     panel.hidden = false;
     root.classList.add('nb-panel-open');
     addButton.setAttribute('aria-expanded', 'true');
-    saidInput.focus();
+    focusMode();
+  }
+
+  function focusMode() {
+    (mode === 'import' ? importText : saidInput).focus();
+  }
+
+  // 新记录 | 导入 at the top of the panel. Each keeps what was typed in it.
+  function setMode(next) {
+    mode = next;
+    modeOneButton.setAttribute('aria-pressed', String(mode === 'one'));
+    modeImportButton.setAttribute('aria-pressed', String(mode === 'import'));
+    form.hidden = mode !== 'one';
+    importForm.hidden = mode !== 'import';
+    focusMode();
   }
 
   function closePanel() {
@@ -488,7 +697,40 @@
 
   addButton.addEventListener('click', function () {
     if (panel.hidden) openPanel();
-    else saidInput.focus();
+    else focusMode();
+  });
+
+  modeOneButton.addEventListener('click', function () { setMode('one'); });
+  modeImportButton.addEventListener('click', function () { setMode('import'); });
+
+  importText.addEventListener('input', function () {
+    importResult.textContent = '';
+    previewImport();
+  });
+
+  // 选择文件: the file's text goes into the box, so what gets read is in view.
+  importPick.addEventListener('click', function () { importFile.click(); });
+  importFile.addEventListener('change', function () {
+    var file = importFile.files && importFile.files[0];
+    importFile.value = '';  // so choosing the same file again fires change
+    if (!file) return;
+    importResult.textContent = '';
+    if (file.size > MAX_IMPORT_BYTES) {
+      importRecords = [];
+      importPreview.textContent = '太大了：一次最多 1 MB。';
+      setImportButton(0);
+      return;
+    }
+    file.text().then(function (text) {
+      importText.value = text;
+      previewImport();
+    }, function () {
+      importPreview.textContent = '这个文件读不出来。';
+    });
+  });
+
+  importForm.addEventListener('submit', function (event) {
+    event.preventDefault();
   });
 
   $('nb-close').addEventListener('click', closePanel);

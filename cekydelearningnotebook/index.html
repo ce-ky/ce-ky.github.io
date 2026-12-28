@@ -79,9 +79,12 @@ sitemap: false
         </details>
       </div>
 
-      <aside id="nb-panel" class="nb-panel" aria-label="新记录" hidden>
+      <aside id="nb-panel" class="nb-panel" aria-label="添加记录" hidden>
         <div class="nb-panel-head">
-          <p class="nb-panel-title">新记录</p>
+          <div class="nb-modes" role="group" aria-label="添加方式">
+            <button type="button" id="nb-mode-one" aria-pressed="true">新记录</button>
+            <button type="button" id="nb-mode-import" aria-pressed="false">导入</button>
+          </div>
           <button type="button" id="nb-close" class="nb-close" aria-label="收起">×</button>
         </div>
         <form id="nb-form" class="nb-form" novalidate>
@@ -109,6 +112,26 @@ sitemap: false
             <span class="nb-hint">Ctrl / ⌘ + Enter</span>
           </div>
           <p id="nb-form-error" class="nb-error" role="alert"></p>
+        </form>
+
+        <!-- Import: the .sql files Claude makes (INSERT INTO corrections ...).
+             The page reads the records out of the text and sends them as
+             data; the SQL itself never runs anywhere. -->
+        <form id="nb-import" class="nb-form" novalidate hidden>
+          <div class="nb-actions">
+            <button type="button" id="nb-import-pick">选择文件</button>
+            <span class="nb-hint">或把 SQL 粘贴到下面</span>
+            <input type="file" id="nb-import-file" accept=".sql,text/plain" hidden>
+          </div>
+          <label>SQL
+            <textarea id="nb-import-text" class="nb-import-text" rows="10" spellcheck="false" autocomplete="off" placeholder="INSERT INTO corrections (...) VALUES (...);"></textarea>
+          </label>
+          <p id="nb-import-preview" class="nb-import-preview" aria-live="polite"></p>
+          <div class="nb-actions">
+            <button type="submit" id="nb-import-go" disabled>导入</button>
+            <span class="nb-hint">Ctrl / ⌘ + Enter</span>
+          </div>
+          <p id="nb-import-result" class="nb-error" role="alert"></p>
         </form>
       </aside>
     </div>
