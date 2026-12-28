@@ -30,24 +30,53 @@ sitemap: false
 
     <div class="nb-body">
       <div class="nb-main">
-        <div id="nb-filter" class="nb-filter" role="group" aria-label="按语言筛选" hidden></div>
-        <p id="nb-list-status" class="nb-status"></p>
-        <div class="nb-table-wrap">
-          <table class="nb-table">
-            <thead>
-              <tr>
-                <th scope="col">日期</th>
-                <th scope="col">语言</th>
-                <th scope="col">我说的</th>
-                <th scope="col">正确说法</th>
-                <th scope="col">要点</th>
-                <th scope="col">例句</th>
-                <th scope="col"><span class="nb-sr">删除</span></th>
-              </tr>
-            </thead>
-            <tbody id="nb-list"></tbody>
-          </table>
+        <div class="nb-toolbar">
+          <div id="nb-filter" class="nb-filter" role="group" aria-label="按语言筛选" hidden></div>
+          <button type="button" id="nb-shuffle" class="nb-shuffle" aria-pressed="false" hidden>打乱</button>
         </div>
+        <p id="nb-list-status" class="nb-status"></p>
+
+        <!-- The flashcard: 我说的 on the front, 正确说法 (with 要点 and 例句) on
+             the back. The arrows sit over the card's edges but are not inside
+             it, so clicking one never flips the card. -->
+        <div id="nb-deck" class="nb-deck" hidden>
+          <button type="button" id="nb-prev" class="nb-arrow nb-prev" aria-label="上一张">‹</button>
+          <div id="nb-card" class="nb-card" role="button" tabindex="0">
+            <div class="nb-card-inner">
+              <div class="nb-face nb-front">
+                <p class="nb-card-meta"><span class="nb-lang" hidden></span><span class="nb-card-pos"></span></p>
+                <p id="nb-card-said" class="nb-card-said"></p>
+              </div>
+              <div class="nb-face nb-back" aria-hidden="true">
+                <p class="nb-card-meta"><span class="nb-lang" hidden></span><span class="nb-card-pos"></span></p>
+                <p id="nb-card-correct" class="nb-card-correct"></p>
+                <p id="nb-card-note" class="nb-card-note" hidden></p>
+                <p id="nb-card-example" class="nb-card-example" hidden></p>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="nb-next" class="nb-arrow nb-next" aria-label="下一张">›</button>
+        </div>
+
+        <details id="nb-all" class="nb-all">
+          <summary id="nb-all-label">全部记录（0）</summary>
+          <div class="nb-table-wrap">
+            <table class="nb-table">
+              <thead>
+                <tr>
+                  <th scope="col">日期</th>
+                  <th scope="col">语言</th>
+                  <th scope="col">我说的</th>
+                  <th scope="col">正确说法</th>
+                  <th scope="col">要点</th>
+                  <th scope="col">例句</th>
+                  <th scope="col"><span class="nb-sr">删除</span></th>
+                </tr>
+              </thead>
+              <tbody id="nb-list"></tbody>
+            </table>
+          </div>
+        </details>
       </div>
 
       <aside id="nb-panel" class="nb-panel" aria-label="新记录" hidden>

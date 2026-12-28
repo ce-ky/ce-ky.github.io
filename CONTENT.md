@@ -93,13 +93,20 @@ on Cloudflare, behind the same Worker that `/admin` logs in through
 
 - Enter the password once per device; the device stays signed in for
   180 days, or until you click **锁上** (top right) on it.
-- Records are a table, newest first: 日期 / 语言 / 我说的 (struck
-  through) / 正确说法 / 要点 / 例句. The buttons above it filter by
-  language; **删除** at the end of a row asks before it deletes. On a phone
-  the table scrolls sideways.
-- For recall practice, **正确说法** and **例句** (which usually contains
-  the answer) are blurred. Hover over one to see it; click it (tap on a
-  phone) to keep it shown, and again to blur it.
+- The page centres on a flashcard, newest record first. The front shows
+  **我说的**; try to recall the better version, then click anywhere on the
+  card (or press Space) to turn it over: **正确说法**, with **要点** and
+  **例句** under it. Click again to turn it back. The arrows on the card's
+  left and right edges (or ← →) go to the previous / next card, front up;
+  they wrap around at the ends. On a phone you can also swipe the card
+  left or right. The buttons above the card filter by language; **打乱**
+  (at the right) puts the cards in a random order, and pressing it again
+  goes back to newest first.
+- **全部记录** under the card opens the table of every record (日期 /
+  语言 / 我说的 / 正确说法 / 要点 / 例句), newest first. **删除** at the end
+  of a row asks before it deletes. On a phone the table scrolls sideways.
+  In the table **正确说法** and **例句** are blurred: hover over one to see
+  it; click it (tap on a phone) to keep it shown, and again to blur it.
 - **＋** (next to the title) opens the entry panel on the right (full
   screen on a phone). Fill in **我说的** (what you said) and **正确说法**
   (the corrected version); **要点** (why, or how the phrase is used) is
