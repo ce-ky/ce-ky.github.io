@@ -85,9 +85,16 @@
   // import box would add (already-saved ones left out).
   var mode = 'one';
   var importRecords = [];
+  var importReadCount = 0;  // records in the box, the already-saved ones included
+  var importBusy = false;   // an import is on its way
   var MAX_IMPORT_BYTES = 1024 * 1024;
   var MAX_IMPORT_RECORDS = 500;
   var IMPORT_COLUMNS = ['said', 'correct', 'note', 'example', 'language', 'created_at'];
+  var IMPORT_LABELS = {
+    said: '我说的', correct: '正确说法', note: '要点', example: '例句', language: '语言', created_at: '日期',
+  };
+  var ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+  var MAX_FIELD_LENGTH = 2000;
 
   // ---------- storage ----------
 
@@ -244,6 +251,8 @@
       if (values.length !== columns.length) return bad;
       var record = { said: '', correct: '', note: '', example: '', language: '', created_at: '' };
       columns.forEach(function (c, k) { record[c] = values[k]; });
+      var problem = recordProblem(record);
+      if (problem) return { error: '读不了第 ' + number + ' 段第 ' + row + ' 行：' + problem + '。整份都不会导入。' };
       records.push(record);
       if (peek().type === 'end') break;
       if (peek().type !== ',') return { error: '读不了第 ' + number + ' 段第 ' + (row + 1) + ' 行：值不对。整份都不会导入。' };
@@ -252,13 +261,38 @@
     return { records: records };
   }
 
+  // What the Worker would refuse in a record (notebook.js cleanRecord and
+  // cleanDate), so the preview never promises an import that then fails.
+  function recordProblem(r) {
+    var fields = ['said', 'correct', 'note', 'example', 'language'];
+    for (var k = 0; k < fields.length; k++) {
+      var value = r[fields[k]].trim();
+      if (value.length > MAX_FIELD_LENGTH) return IMPORT_LABELS[fields[k]] + '超过 ' + MAX_FIELD_LENGTH + ' 字';
+      if (!value && k < 2) return IMPORT_LABELS[fields[k]] + '是空的';
+    }
+    if (r.created_at && !validDate(r.created_at)) return '日期不对';
+    return '';
+  }
+
+  // "2026-12-21T12:00:00.000Z", and a day that exists (no 2026-02-30).
+  function validDate(value) {
+    if (!ISO_UTC.test(value)) return false;
+    var d = new Date(value);
+    return !isNaN(d) && d.toISOString().slice(0, 19) === value.slice(0, 19);
+  }
+
   function importKey(r) {
     return r.said.trim() + '\u0000' + r.correct.trim();
   }
 
   function setImportButton(count) {
     importGo.textContent = count ? '导入 ' + count + ' 条' : '导入';
-    importGo.disabled = !count;
+    importGo.disabled = !count || importBusy;
+  }
+
+  function setImportResult(text, ok) {
+    importResult.textContent = text;
+    importResult.classList.toggle('nb-done', Boolean(ok));
   }
 
   // What the box would import: how many records, their dates, and how many
@@ -266,6 +300,7 @@
   function previewImport() {
     var text = importText.value;
     importRecords = [];
+    importReadCount = 0;
     if (!text.trim()) {
       importPreview.textContent = '';
       setImportButton(0);
@@ -296,50 +331,64 @@
         importRecords.push(r);
       });
       var skipped = read.records.length - importRecords.length;
+      importReadCount = read.records.length;
       message = '读到 ' + read.records.length + ' 条（' + Object.keys(dates).sort().join('、') + '）' +
         (!importRecords.length ? '，都已经有了。' : skipped ? '，' + skipped + ' 条已经有了，会跳过。' : '。');
+      // The request is JSON, which can be bigger than the SQL text.
+      if (new TextEncoder().encode(JSON.stringify({ records: importRecords })).length > MAX_IMPORT_BYTES) {
+        importRecords = [];
+        importReadCount = 0;
+        message = '太大了：一次最多 1 MB。';
+      }
     }
     importPreview.textContent = message;
     setImportButton(importRecords.length);
   }
 
-  var IMPORT_LABELS = {
-    said: '我说的', correct: '正确说法', note: '要点', example: '例句', language: '语言', created_at: '日期',
-  };
-
   // Sends what the preview counted. Only a 200 empties the box; anything
   // else leaves the text and the preview as they were, ready to retry.
   function runImport() {
-    if (importGo.disabled || !importRecords.length) return;
-    importGo.disabled = true;
-    importResult.textContent = '导入中…';
-    call('POST', '/notebook/corrections/import', { records: importRecords })
+    if (importBusy || !importRecords.length) return;
+    var sent = importRecords;
+    var skippedHere = importReadCount - sent.length;  // already saved, left out by the preview
+    setBusy(true);
+    setImportResult('导入中…', true);
+    call('POST', '/notebook/corrections/import', { records: sent })
       .then(function (res) {
         var data = res.data || {};
         if (res.status === 200 && typeof data.imported === 'number') {
-          importResult.textContent = '导入 ' + data.imported + ' 条' +
-            (data.skipped ? '，跳过 ' + data.skipped + ' 条重复' : '') + '。';
+          var skipped = (data.skipped || 0) + skippedHere;
+          setImportResult('导入 ' + data.imported + ' 条' + (skipped ? '，跳过 ' + skipped + ' 条重复' : '') + '。', true);
           importText.value = '';
           previewImport();
           refresh();
         } else if (res.status === 400) {
-          importResult.textContent = typeof data.index === 'number'
+          setImportResult(typeof data.index === 'number'
             ? '导入失败：第 ' + (data.index + 1) + ' 条有问题（' + (IMPORT_LABELS[data.field] || data.field) + '）。没有写入任何记录。'
-            : '导入失败：内容有问题。没有写入任何记录。';
+            : '导入失败：内容有问题。没有写入任何记录。');
         } else if (res.status === 413) {
-          importResult.textContent = '太大了：一次最多 500 条、1 MB。没有写入任何记录。';
+          setImportResult('太大了：一次最多 500 条、1 MB。没有写入任何记录。');
         } else if (res.status === 503) {
-          importResult.textContent = MESSAGES.not_configured;
+          setImportResult(MESSAGES.not_configured);
         } else if (res.status === 401) {
           // signOut() already showed the password form; this waits in the panel.
-          importResult.textContent = '还没导入：重新输入密码后再点一次导入（内容还在）。';
+          setImportResult('还没导入：重新输入密码后再点一次导入（内容还在）。');
         } else {
-          importResult.textContent = '没导入上，稍后再点一次导入（内容还在）。';
+          setImportResult('没导入上，稍后再点一次导入（内容还在）。');
         }
       }, function () {
-        importResult.textContent = '没导入上：' + MESSAGES.offline + '内容还在，可以再点一次导入。';
+        setImportResult('没导入上：' + MESSAGES.offline + '内容还在，可以再点一次导入。');
       })
-      .then(function () { setImportButton(importRecords.length); });
+      .then(function () { setBusy(false); });
+  }
+
+  // While an import is on its way the box can't change and the button stays
+  // off, so the same records can't be sent twice.
+  function setBusy(on) {
+    importBusy = on;
+    importText.readOnly = on;
+    importPick.disabled = on;
+    setImportButton(importRecords.length);
   }
 
   // ---------- views ----------
@@ -409,6 +458,7 @@
       if (res.status === 200 && res.data && Array.isArray(res.data.corrections)) {
         records = res.data.corrections;
         loaded = true;
+        if (shuffled) mixIn(records.map(function (r) { return r.id; }));
         listStatus.textContent = '';
         render();
       } else if (res.status === 503) {
@@ -527,6 +577,17 @@
     var a = ids.slice();
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
+  }
+
+  // 打乱 is on and new records arrived (an import): each new id goes in at a
+  // random place, so they join the shuffled deck without reshuffling it.
+  function mixIn(ids) {
+    var have = {};
+    shuffleOrder.forEach(function (id) { have[id] = true; });
+    ids.forEach(function (id) {
+      if (have[id]) return;
+      shuffleOrder.splice(Math.floor(Math.random() * (shuffleOrder.length + 1)), 0, id);
+    });
   }
 
   function fillMeta(face, r, position) {

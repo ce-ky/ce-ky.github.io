@@ -544,6 +544,11 @@ nav footer {
     min-height: 1.5em;
 }
 
+/* 导入中… and 导入 N 条。 are good news, not errors. */
+.nb-error.nb-done {
+    color: #000000;
+}
+
 /* Above the card: the language buttons, and 打乱 at the far end. */
 .nb-toolbar {
     display: flex;
