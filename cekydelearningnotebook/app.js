@@ -303,6 +303,45 @@
     setImportButton(importRecords.length);
   }
 
+  var IMPORT_LABELS = {
+    said: '我说的', correct: '正确说法', note: '要点', example: '例句', language: '语言', created_at: '日期',
+  };
+
+  // Sends what the preview counted. Only a 200 empties the box; anything
+  // else leaves the text and the preview as they were, ready to retry.
+  function runImport() {
+    if (importGo.disabled || !importRecords.length) return;
+    importGo.disabled = true;
+    importResult.textContent = '导入中…';
+    call('POST', '/notebook/corrections/import', { records: importRecords })
+      .then(function (res) {
+        var data = res.data || {};
+        if (res.status === 200 && typeof data.imported === 'number') {
+          importResult.textContent = '导入 ' + data.imported + ' 条' +
+            (data.skipped ? '，跳过 ' + data.skipped + ' 条重复' : '') + '。';
+          importText.value = '';
+          previewImport();
+          refresh();
+        } else if (res.status === 400) {
+          importResult.textContent = typeof data.index === 'number'
+            ? '导入失败：第 ' + (data.index + 1) + ' 条有问题（' + (IMPORT_LABELS[data.field] || data.field) + '）。没有写入任何记录。'
+            : '导入失败：内容有问题。没有写入任何记录。';
+        } else if (res.status === 413) {
+          importResult.textContent = '太大了：一次最多 500 条、1 MB。没有写入任何记录。';
+        } else if (res.status === 503) {
+          importResult.textContent = MESSAGES.not_configured;
+        } else if (res.status === 401) {
+          // signOut() already showed the password form; this waits in the panel.
+          importResult.textContent = '还没导入：重新输入密码后再点一次导入（内容还在）。';
+        } else {
+          importResult.textContent = '没导入上，稍后再点一次导入（内容还在）。';
+        }
+      }, function () {
+        importResult.textContent = '没导入上：' + MESSAGES.offline + '内容还在，可以再点一次导入。';
+      })
+      .then(function () { setImportButton(importRecords.length); });
+  }
+
   // ---------- views ----------
 
   function showLogin(message) {
@@ -731,6 +770,14 @@
 
   importForm.addEventListener('submit', function (event) {
     event.preventDefault();
+    runImport();
+  });
+
+  importForm.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      runImport();
+    }
   });
 
   $('nb-close').addEventListener('click', closePanel);

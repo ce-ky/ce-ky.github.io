@@ -116,6 +116,14 @@ on Cloudflare, behind the same Worker that `/admin` logs in through
   what you typed.
 - If saving fails (offline, Cloudflare down) the page says so and keeps
   what you typed, so you can just press 保存 again.
+- **导入**, at the top of the ＋ panel, takes the `.sql` files Claude makes
+  (`INSERT INTO corrections ... VALUES ...;`), so there's no need to open the
+  Cloudflare D1 console. Choose the file (选择文件) or paste its text, check
+  the line under the box (how many records, their dates, how many are
+  already there), then press **导入**. Records keep the file's dates.
+  Records whose 我说的 and 正确说法 are already saved are skipped, so a file
+  imported twice adds nothing. A file with anything other than those
+  INSERTs is refused whole, and nothing is written if any record is wrong.
 
 ### Setting it up / changing the password
 
