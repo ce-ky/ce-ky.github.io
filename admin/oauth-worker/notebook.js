@@ -9,6 +9,8 @@
 //   POST   /notebook/login             {password} -> {token, expires}
 //   GET    /notebook/corrections       -> {corrections: [...newest first]}
 //   POST   /notebook/corrections       {said, correct, note?, example?, language?} -> 201 record
+//   POST   /notebook/corrections/import {records: [{said, correct, note?, example?, language?, created_at?}]}
+//                                       -> {imported, skipped}  (all or nothing; same said + correct skipped)
 //   DELETE /notebook/corrections/<id>  -> 204
 //
 // Everything but login needs "Authorization: Bearer <token>". Tokens are
@@ -23,6 +25,9 @@ const LOGIN_WINDOW_SECONDS = 15 * 60;
 const LOGIN_MAX_FAILURES = 10;
 const MAX_BODY_BYTES = 20 * 1024;
 const MAX_FIELD_LENGTH = 2000;
+const MAX_IMPORT_BYTES = 1024 * 1024;
+const MAX_IMPORT_RECORDS = 500;
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const FIELDS = ["said", "correct", "note", "example", "language"];
 const REQUIRED_FIELDS = ["said", "correct"];
 
@@ -86,6 +91,9 @@ export async function handleNotebook(request, env, url) {
     if (path === "/notebook/corrections" && request.method === "POST") {
       return await createCorrection(request, db, respond);
     }
+    if (path === "/notebook/corrections/import" && request.method === "POST") {
+      return await importCorrections(request, db, respond);
+    }
     const match = path.match(/^\/notebook\/corrections\/(\d+)$/);
     if (match && request.method === "DELETE") {
       return await deleteCorrection(db, Number(match[1]), respond);
@@ -112,13 +120,15 @@ function jsonResponse(status, body, headers) {
   });
 }
 
-// Returns the parsed JSON object, or null if the body is too big, not
-// JSON, or not an object.
-async function readJsonObject(request) {
+const TOO_LARGE = Symbol("too large");
+
+// Returns the parsed JSON object; TOO_LARGE if the body is over maxBytes;
+// null if it is not JSON or not an object.
+async function readJsonObject(request, maxBytes = MAX_BODY_BYTES) {
   const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > MAX_BODY_BYTES) return null;
+  if (declared > maxBytes) return TOO_LARGE;
   const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return null;
+  if (new TextEncoder().encode(text).length > maxBytes) return TOO_LARGE;
   try {
     const value = JSON.parse(text);
     return value && typeof value === "object" && !Array.isArray(value) ? value : null;
@@ -214,19 +224,26 @@ async function listCorrections(db, respond) {
   return respond(200, { corrections: results || [] });
 }
 
-async function createCorrection(request, db, respond) {
-  const body = await readJsonObject(request);
-  if (!body) return respond(400, { error: "invalid", field: "body" });
-
+// The record's fields as stored (strings, trimmed), or the first bad field.
+function cleanRecord(body) {
   const record = {};
   for (const field of FIELDS) {
     let value = body[field] == null ? "" : body[field];
-    if (typeof value !== "string") return respond(400, { error: "invalid", field });
+    if (typeof value !== "string") return { field };
     value = value.trim();
-    if (value.length > MAX_FIELD_LENGTH) return respond(400, { error: "invalid", field });
-    if (!value && REQUIRED_FIELDS.includes(field)) return respond(400, { error: "invalid", field });
+    if (value.length > MAX_FIELD_LENGTH) return { field };
+    if (!value && REQUIRED_FIELDS.includes(field)) return { field };
     record[field] = value;
   }
+  return { record };
+}
+
+async function createCorrection(request, db, respond) {
+  const body = await readJsonObject(request);
+  if (!body || body === TOO_LARGE) return respond(400, { error: "invalid", field: "body" });
+
+  const { record, field } = cleanRecord(body);
+  if (!record) return respond(400, { error: "invalid", field });
 
   const row = await db
     .prepare(
@@ -235,6 +252,70 @@ async function createCorrection(request, db, respond) {
     .bind(record.said, record.correct, record.note, record.example, record.language, new Date().toISOString())
     .first();
   return respond(201, row);
+}
+
+// A stored date: "2026-12-21T12:00:00.000Z". Refuses dates that don't exist
+// (2026-02-30 would otherwise roll over to March).
+function cleanDate(value) {
+  if (typeof value !== "string" || !ISO_UTC.test(value)) return null;
+  const date = new Date(value);
+  if (isNaN(date)) return null;
+  const iso = date.toISOString();
+  return iso.slice(0, 19) === value.slice(0, 19) ? iso : null;
+}
+
+// Many records at once, from the page's import. Every record is checked
+// first; then the ones whose said + correct are not saved yet (nor earlier
+// in the same import) go in with one statement, so it is all or nothing.
+// The records travel as one JSON parameter: no SQL text from the page runs.
+async function importCorrections(request, db, respond) {
+  const body = await readJsonObject(request, MAX_IMPORT_BYTES);
+  if (body === TOO_LARGE) return respond(413, { error: "too_large" });
+  if (!body) return respond(400, { error: "invalid", field: "body" });
+  const records = body.records;
+  if (!Array.isArray(records) || !records.length) return respond(400, { error: "invalid", field: "records" });
+  if (records.length > MAX_IMPORT_RECORDS) return respond(413, { error: "too_large" });
+
+  const now = new Date().toISOString();
+  const cleaned = [];
+  for (let index = 0; index < records.length; index++) {
+    const item = records[index];
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return respond(400, { error: "invalid", index, field: "record" });
+    }
+    const { record, field } = cleanRecord(item);
+    if (!record) return respond(400, { error: "invalid", index, field });
+    if (item.created_at == null || item.created_at === "") {
+      record.created_at = now;
+    } else {
+      record.created_at = cleanDate(item.created_at);
+      if (!record.created_at) return respond(400, { error: "invalid", index, field: "created_at" });
+    }
+    cleaned.push(record);
+  }
+
+  const key = (r) => r.said + "\u0000" + r.correct;
+  const { results } = await db.prepare("SELECT said, correct FROM corrections").all();
+  const seen = new Set((results || []).map(key));
+  const kept = [];
+  for (const record of cleaned) {
+    if (seen.has(key(record))) continue;
+    seen.add(key(record));
+    kept.push(record);
+  }
+
+  if (kept.length) {
+    await db
+      .prepare(
+        "INSERT INTO corrections (said, correct, note, example, language, created_at) " +
+        "SELECT json_extract(value, '$.said'), json_extract(value, '$.correct'), " +
+        "json_extract(value, '$.note'), json_extract(value, '$.example'), " +
+        "json_extract(value, '$.language'), json_extract(value, '$.created_at') " +
+        "FROM json_each(?) ORDER BY key")
+      .bind(JSON.stringify(kept))
+      .run();
+  }
+  return respond(200, { imported: kept.length, skipped: cleaned.length - kept.length });
 }
 
 async function deleteCorrection(db, id, respond) {

@@ -371,6 +371,7 @@ nav footer {
 .nb-app[hidden],
 .nb-filter[hidden],
 .nb-panel[hidden],
+.nb-form[hidden],
 .nb-deck[hidden],
 .nb .nb-arrow[hidden],
 .nb .nb-shuffle[hidden] {
@@ -522,8 +523,30 @@ nav footer {
     margin-bottom: 10px;
 }
 
-.nb-panel-title {
-    font-size: 16px;
+/* 新记录 | 导入: the same pressed look as the language buttons. */
+.nb-modes {
+    display: flex;
+    gap: 6px;
+}
+
+.nb .nb-modes button[aria-pressed="true"] {
+    background-color: #000000;
+    color: #00ffd5;
+}
+
+.nb .nb-import-text {
+    font-family: monospace;
+    white-space: pre;
+    overflow-x: auto;
+}
+
+.nb-import-preview {
+    min-height: 1.5em;
+}
+
+/* 导入中… and 导入 N 条。 are good news, not errors. */
+.nb-error.nb-done {
+    color: #000000;
 }
 
 /* Above the card: the language buttons, and 打乱 at the far end. */
@@ -840,6 +863,10 @@ nav footer {
 
     .nb-table {
         min-width: 640px;
+    }
+
+    .nb .nb-import-text {
+        font-size: 16px;  /* below 16px iOS zooms in when it gets focus */
     }
 
     .nb-card {
